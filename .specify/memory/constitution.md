@@ -10,8 +10,22 @@ Cada servicio MUST declarar comprobación de salud y reintentos de conexión; el
 no se considera garantía de disponibilidad. Los datos MUST persistir en volúmenes y Kafka MUST
 tener una retención limitada y documentada. Las dependencias Python y Node MUST estar fijadas a
 versión exacta. Solo la API de consulta se expone fuera de la red de Compose; Kafka y PostgreSQL
-MUST NOT publicarse por el túnel. El productor y el consumidor MUST seguir funcionando con el
-panel cerrado.
+MUST NOT publicarse por el túnel público (ngrok). El productor y el consumidor MUST seguir
+funcionando con el panel cerrado.
+
+El modo predeterminado es **local**: los cinco servicios y sus datos viven en el mismo equipo, y
+`docker compose up --build -d` desde un clon limpio MUST seguir levantándolo sin ningún fichero de
+compose adicional. Se permite un **modo de base de datos remota** opcional, activado únicamente
+con un fichero de override explícito: PostgreSQL se ejecuta como el mismo servicio de Compose en
+una máquina aparte y los demás servicios lo alcanzan por un túnel cifrado interno a la red de
+Compose. En ese modo MUST cumplirse: el puerto de PostgreSQL se publica solo en la interfaz de
+bucle local de la máquina que lo aloja y MUST NOT abrirse en su cortafuegos; el acceso va por SSH
+con autenticación de clave, huella del servidor fijada y verificada, y una cuenta sin shell
+limitada a reenviar ese único puerto; el contenedor del túnel MUST NOT publicar ningún puerto en
+el equipo y MUST declarar comprobación de salud; claves y contraseñas viven en `.env` y en
+ficheros ignorados por Git, nunca en el repositorio ni en una imagen. Cambiar de modo MUST NOT
+exigir editar código ni ficheros versionados distintos del override y de `.env`. Ambos modos MUST
+documentarse y verificarse por separado.
 **Razón**: el evaluador debe poder levantar el sistema sin adivinar pasos y sin exponer
 almacenamiento ni broker.
 
@@ -69,8 +83,9 @@ documentada con un procedimiento para regenerarlos.
 La reproducción histórica MUST circular por Kafka en un topic propio y persistirse en un esquema
 o tablas separados de los datos reales, reutilizando sin bifurcar el código de procesamiento del
 consumidor. MUST conservar el tiempo original del evento y añadir el tiempo de reproducción;
-MUST NOT alterar fechas para que aparezcan en una vista reciente. Toda respuesta de la API y
-toda vista del panel que muestre datos de reproducción MUST identificarse como «REPRODUCCIÓN».
+MUST NOT alterar fechas para que aparezcan en una vista reciente. Toda respuesta de la API, toda
+vista del panel y toda salida de un cuaderno que muestre datos de reproducción MUST identificarse
+como «REPRODUCCIÓN».
 Los datos sintéticos de pruebas de escala MUST quedar fuera del análisis real.
 **Razón**: mezclar reproducción y actualidad invalida las conclusiones y la comparación
 histórica.
@@ -127,10 +142,21 @@ partiendo del frontend entregado, Netlify para publicar la SPA y ngrok para el t
   del proceso de la API. La API atiende HTTP en `0.0.0.0:8000` dentro del contenedor y MUST NOT
   instalar certificados.
 - Si la API se publica en el host, se enlaza a `127.0.0.1`.
+- El contenedor del túnel de base de datos y un contenedor opcional de cuadernos (Jupyter) son
+  servicios adicionales de la misma red de Compose, cada uno con su perfil; no forman parte de los
+  cinco obligatorios y MUST NOT arrancar con `docker compose up` sin pedirlos. El de cuadernos
+  MUST conectarse con el rol de solo lectura, MUST publicarse únicamente en `127.0.0.1`, MUST
+  protegerse con un token tomado de `.env`, y los cuadernos MUST NOT contener contraseñas ni
+  tokens en su código ni en la salida guardada.
 - El authtoken de ngrok y cualquier credencial MUST NOT estar en Git ni en el frontend;
   `.env.example` no contiene secretos.
-- Quedan fuera de alcance Spark, Flink, Kubernetes, aprendizaje automático y servidores cloud
-  permanentes. Las ventanas se calculan con Python y SQL.
+- Quedan fuera de alcance Spark, Flink, Kubernetes y aprendizaje automático. Como **única
+  excepción** al límite de servidores cloud permanentes, el modo de base de datos remota puede
+  usar una máquina virtual que aloje exclusivamente PostgreSQL y haga de bastión, con un solo
+  puerto abierto (SSH), sin servicios gestionados de pago y sin llevar a la nube ningún otro
+  componente: productor, Kafka, consumidor y API siguen ejecutándose en el equipo local. Su coste
+  MUST documentarse según el principio IX, distinguiendo medido de supuesto. Las ventanas se
+  calculan con Python y SQL.
 - El panel consulta la API propia cada 60 segundos y nunca USGS; el productor consulta USGS por
   su cuenta cada 60 segundos aproximadamente.
 - Una biblioteca nueva solo se añade si resuelve un requisito del enunciado y queda fijada.
@@ -158,7 +184,9 @@ enunciado y a la prueba de aceptación que los evidencia.
 
 Todo cambio que afecte al consumidor, al modelo de datos, a la topología de servicios, a los
 contratos o a la analítica MUST revisarse contra los principios II, III, VI y VII, y MUST
-comprobarse con el stack levantado mediante `docker compose up --build -d`.
+comprobarse con el stack levantado mediante `docker compose up --build -d`. En modo de base de
+datos remota la comprobación se hace con los dos ficheros de compose, y el modo local MUST seguir
+comprobándose igualmente.
 
 El objetivo de calidad del proyecto es el nivel Sobresaliente de la rúbrica en sus cinco
 criterios: extracción con análisis de tipos, calidad completa con acciones, modelo optimizado
@@ -189,4 +217,4 @@ límite; MINOR al añadir un principio, sección o requisito material; PATCH par
 cambio de significado. Cada plan MUST incluir una comprobación de cumplimiento constitucional
 antes del diseño y otra después, y cualquier excepción MUST quedar justificada por escrito.
 
-**Version**: 2.1.0 | **Ratified**: 2026-11-09 | **Last Amended**: 2026-11-14
+**Version**: 2.2.0 | **Ratified**: 2026-11-09 | **Last Amended**: 2026-11-28

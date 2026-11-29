@@ -262,6 +262,46 @@ docker compose down -v
 docker compose up -d
 ```
 
+### Base de datos remota (opcional)
+
+Por omisión la base de datos vive en este equipo y no publica ningún puerto: es el modo
+**local**, y es el que describe todo lo anterior. Hay además un modo **remoto** opcional en el que
+PostgreSQL se ejecuta en una máquina aparte que hace de bastión (un solo puerto abierto, SSH solo
+con clave, huella del servidor fijada y verificada, y una cuenta sin intérprete de órdenes que
+únicamente puede reenviar el puerto de la base). El resto del stack la alcanza por un contenedor
+de túnel SSH, `db-tunnel`, que vive en la red de Compose y **no publica ningún puerto** en el
+equipo.
+
+```bash
+# Modo remoto: el mismo stack, con un fichero de override más.
+docker compose -f compose.yaml -f compose.remote-db.yaml up --build -d
+```
+
+Hace falta `secrets/db_tunnel_key` (la clave del túnel), `secrets/db_tunnel_known_hosts` (la
+huella de la máquina, fijada a mano tras verificarla) y las variables `DB_TUNNEL_*` de
+`.env.example` en el `.env` local. Nada de eso se versiona. El modo local no necesita ninguna de
+esas variables y sigue funcionando exactamente igual sin ellas.
+
+Las dos bases **no** son la misma: cada modo lee y escribe en la suya. El procedimiento completo
+de puesta en marcha, incluido el traslado de los datos de una a otra con `pg_dump` y `pg_restore`,
+está en `specs/016-remote-db-notebook/quickstart.md`.
+
+### Cuaderno de análisis (opcional)
+
+Un contenedor con JupyterLab consulta la base con el rol de **solo lectura** y funciona igual en
+los dos modos. No arranca con el stack: hay que pedirlo por su perfil, y necesita `JUPYTER_TOKEN`
+en `.env`.
+
+```bash
+docker compose --profile notebook up --build -d jupyter
+# después, abrir http://127.0.0.1:8888/lab?token=$JUPYTER_TOKEN
+```
+
+Se publica solo en `127.0.0.1`, nunca en la red, y la imagen se niega a arrancar si el token está
+vacío. El cuaderno de ejemplo (`notebooks/01-current-state.ipynb`) consulta el estado actual del
+esquema de datos reales, dibuja un gráfico y comprueba que la base rechaza cualquier escritura.
+Kafka y PostgreSQL no se publican nunca por el túnel de ngrok.
+
 ## 5. Túnel para el panel publicado
 
 El panel de Netlify consulta la API a través de un túnel de ngrok. Se necesita una cuenta de ngrok y un
@@ -575,6 +615,11 @@ en [docs/evidence/](docs/evidence/).
 El proyecto usa únicamente el stack aprobado: Python, Kafka, PostgreSQL, FastAPI, Docker
 Compose, Angular y Leaflet. No usa PostGIS, Spark, Flink ni Kubernetes: el cruce espacial se
 hace en Python con GeoPandas.
+
+Tampoco usa servidores en la nube, con **una sola excepción opcional**: el modo de base de datos
+remota puede alojar PostgreSQL en una máquina virtual que hace de bastión. Productor, Kafka,
+consumidor, API y panel siguen ejecutándose en el equipo local, y el modo local sigue siendo el
+predeterminado y reproducible con `docker compose up --build -d`.
 
 ## 10. Panel Angular y publicación en Netlify
 

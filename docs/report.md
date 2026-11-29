@@ -1,7 +1,7 @@
 # Memoria del Observatorio Sísmico
 
 Este documento reúne las decisiones de diseño del observatorio, su justificación y las evidencias de cada
-funcionalidad (specs 002 a 011). Las cifras proceden de mediciones y consultas guardadas en `docs/evidence/NNN/`; cada apartado
+funcionalidad (specs 002 a 011 y 016). Las cifras proceden de mediciones y consultas guardadas en `docs/evidence/NNN/`; cada apartado
 indica el instante en que se obtuvieron, porque la base crece con el feed en vivo (por ejemplo, `core` tenía 34.045 eventos el
 2026-11-16, 34.207 el 2026-11-17 y 32.978 terremotos reales en la medición de calidad del 2026-11-16: no son contradicciones, son
 instantes distintos). Los datos sintéticos y de reproducción quedan fuera de todo análisis de datos reales.
@@ -17,13 +17,14 @@ instantes distintos). Los datos sintéticos y de reproducción quedan fuera de t
 7. [Panel rediseñado (spec 009)](#panel-rediseñado-spec-009)
 8. [Ajustes del panel (spec 010)](#ajustes-del-panel-spec-010)
 9. [Documentación pública de la API (spec 011)](#documentación-pública-de-la-api-spec-011)
-10. [Análisis y conclusiones (spec 008)](#análisis-y-conclusiones-spec-008)
-11. [Complejidad y rendimiento (spec 008)](#complejidad-y-rendimiento-spec-008)
-12. [Costes, escalado y mejoras (spec 008)](#costes-escalado-y-mejoras-spec-008) (y [evaluacion-financiera.md](evaluacion-financiera.md))
-13. [Trazabilidad y cierre de entregables (spec 008)](#trazabilidad-y-cierre-de-entregables-spec-008)
-14. [Modelo conceptual](#modelo-conceptual), [lógico](#modelo-lógico) y [físico](#modelo-físico)
-15. [Diccionario de datos](#diccionario-de-datos)
-16. [Índices](#índices)
+10. [Base de datos remota y cuaderno de análisis (spec 016)](#base-de-datos-remota-y-cuaderno-de-análisis-spec-016)
+11. [Análisis y conclusiones (spec 008)](#análisis-y-conclusiones-spec-008)
+12. [Complejidad y rendimiento (spec 008)](#complejidad-y-rendimiento-spec-008)
+13. [Costes, escalado y mejoras (spec 008)](#costes-escalado-y-mejoras-spec-008) (y [evaluacion-financiera.md](evaluacion-financiera.md))
+14. [Trazabilidad y cierre de entregables (spec 008)](#trazabilidad-y-cierre-de-entregables-spec-008)
+15. [Modelo conceptual](#modelo-conceptual), [lógico](#modelo-lógico) y [físico](#modelo-físico)
+16. [Diccionario de datos](#diccionario-de-datos)
+17. [Índices](#índices)
 
 ## Alcance y decisiones
 
@@ -801,6 +802,72 @@ Salida de datos: 1 GB al mes (215 MB usados al empezar). Conexiones a endpoints:
 - Accesibilidad (axe-core, WCAG A y AA): 2 violaciones graves en la vista cerrada (`color-contrast`, `nested-interactive`) y una crítica más con una operación abierta (`select-name`), todas en la interfaz de Swagger UI 5.17.14. Se aceptan como excepciones de una librería de terceros con integridad fijada; no se cumple al 100 % AA. Swagger UI no tiene tema oscuro.
 - La documentación pasó la prueba de la «persona sin contexto» (obtiene la petición correcta en segundos), que anotó mejoras posibles: el esquema de la respuesta 200 está vacío (solo ejemplo) y no se indica si `min_mag=5` incluye 5,0.
 - Linux: fuera de alcance por decisión de la persona autora (no es requisito del enunciado); consta la comprobación de la spec 008 (G3).
+
+## Base de datos remota y cuaderno de análisis (spec 016)
+
+Hasta aquí, la protección de la base de datos consistía en que **nada la publicaba**: PostgreSQL era un servicio de Compose sin puertos, alcanzable solo desde la red interna. Es una defensa real pero frágil en un sentido concreto: desaparece en cuanto alguien tiene acceso al equipo, y obliga a que los datos vivan en el portátil. La spec 016 añade un **modo de base de datos remota opcional**, con la base en una máquina virtual que hace de bastión, y un **cuaderno de análisis de solo lectura**. El modo local sigue siendo el predeterminado y no cambia: `docker compose up --build -d` desde un clon limpio levanta lo de siempre, sin claves y sin nube. Requirió enmendar la constitución a la versión 2.2.0, porque su principio I exigía PostgreSQL dentro de Compose y su apartado de límites excluía los servidores cloud permanentes.
+
+### Qué cambia y qué no
+
+El modo remoto se activa añadiendo un fichero de override a la orden de arranque (`-f compose.remote-db.yaml`). En él, PostgreSQL queda declarado con un perfil que esa orden no activa —así que no arranca, y su volumen local no se toca— y aparece un servicio `db-tunnel` que mantiene un túnel SSH con la máquina. Los demás servicios apuntan a `db-tunnel` en lugar de a `postgres` y esperan a que esté sano. **No cambia** el modelo de datos, ni los roles, ni el contrato de la API, ni el código del productor, del consumidor o de la API: solo la dirección de la base de datos y la topología de servicios.
+
+Un detalle de Compose que condicionó el diseño: `depends_on` es una secuencia con clave y se **fusiona** por clave, así que un override normal habría dejado la dependencia de `postgres` en su sitio y Compose lo habría arrancado igualmente. Hay que usar la etiqueta `!override`, que reemplaza el atributo completo.
+
+### Seguridad: qué evita cada medida
+
+| Medida | Qué ataque evita | Qué no evita |
+|---|---|---|
+| El puerto de PostgreSQL se publica solo en el bucle local de la máquina y no se abre en el cortafuegos | Que cualquiera en Internet pruebe contraseñas contra la base, o explote un fallo del servidor de base de datos | Nada, si se obtiene acceso a la máquina por SSH |
+| Un solo puerto abierto (SSH) y reglas de entrada limitadas a las direcciones de la autora | Barridos y ataques a cualquier otro servicio; reduce la exposición a la propia superficie de SSH | Un atacante desde una dirección permitida |
+| SSH solo con clave (`PasswordAuthentication no`) y `fail2ban` | Ataques de diccionario y reutilización de contraseñas | El robo de la clave privada |
+| Huella del servidor obtenida **fuera de banda** (consola del proveedor) y fijada en un `known_hosts` propio, con `StrictHostKeyChecking=yes` | Suplantación de la máquina en la primera conexión, que es justo cuando `accept-new` acepta a ciegas | Un compromiso de la propia máquina |
+| Cuenta `tunnel` sin intérprete de órdenes, con `PermitOpen 127.0.0.1:5432` y `AllowTcpForwarding local` | Que la clave del túnel sirva para abrir una sesión, ejecutar órdenes o alcanzar cualquier otro puerto o servicio de la máquina o de su red | Que esa clave reenvíe el 5432, que es su único propósito |
+| El contenedor del túnel no publica ningún puerto en el equipo | Que otro programa del equipo, o alguien en la red local, use el túnel como puente hacia la base | Otro contenedor de la misma red de Compose |
+| Roles de aplicación con privilegios mínimos: `observatory_writer` sin DDL, `observatory_reader` de solo lectura | Que un fallo de la API o del cuaderno destruya o altere datos; la API, que es lo único expuesto a Internet, solo puede leer | Lectura no autorizada si se filtra la contraseña del lector |
+| El cuaderno se publica solo en `127.0.0.1`, exige token y se niega a arrancar sin él | Que el entorno de análisis quede accesible en la red, con o sin credencial | Quien ya use el equipo |
+
+### Qué sigue sin estar protegido
+
+Hay que decirlo explícitamente, porque la lista anterior puede dar una sensación de cierre que no corresponde:
+
+- **El equipo de la autora.** La clave privada del túnel, el `.env` con todas las contraseñas y el acceso al panel están ahí. Quien tenga el portátil tiene la base de datos. El cifrado de disco del sistema operativo es la defensa, y queda fuera de este proyecto.
+- **La clave privada no tiene frase de paso**, porque un contenedor tiene que poder usarla sin intervención. Su protección es el permiso del fichero y el hecho de que solo sirve para reenviar un puerto.
+- **El proveedor de nube** ve y puede acceder al disco de la máquina virtual. No hay cifrado de la base en reposo gestionado por el proyecto.
+- **La propia máquina**, si se compromete por una vulnerabilidad de SSH o del sistema. Las actualizaciones automáticas de seguridad están activadas, lo que reduce la ventana pero no la elimina.
+- **Los datos no son secretos**: son sísmicos y públicos, de USGS. Lo que se protege de verdad es la **integridad** y la **disponibilidad**, no la confidencialidad de la información.
+
+### Verificación
+
+Toda la evidencia está en `docs/evidence/016/`. Lo comprobado con el sistema real:
+
+- **Exposición de puertos** (9 comprobaciones, todas superadas): ningún servicio publica el 5432 en ninguno de los dos modos ni con todos los perfiles activos; `db-tunnel` no publica nada; el modo local sigue arrancando exactamente los cinco servicios obligatorios; el cuaderno publica solo `127.0.0.1:8888` y solo bajo su perfil. Se interroga la configuración **efectiva** de Compose, no el texto de los ficheros. Esa orden resuelve el `.env` y volcaría las contraseñas, así que se canaliza siempre a un filtro que solo deja pasar servicios, perfiles y puertos: la salida en crudo no se muestra ni se guarda.
+- **Superficie de la máquina desde fuera**: el 5432 no responde; tampoco el 81 ni el 5433; solo el 22. Aquí se cometió y corrigió un error de método que merece constar: una primera medición concluyó que el 80 y el 443 estaban abiertos, y era un **falso positivo** de la red desde la que se medía. El control lo demostró: direcciones de los rangos que la RFC 5737 reserva para documentación, donde nada puede responder, también «aceptaban» conexión en esos dos puertos. Un proxy transparente de la red intercepta el 80 y el 443 hacia cualquier destino. La conclusión válida es que desde esa red **no se puede medir** esos dos puertos de ninguna máquina.
+- **Permisos de la clave**: los montajes de Docker Desktop en Windows llegan como `-rwxrwxrwx root root`, que es exactamente la condición que OpenSSH rechaza; el entrypoint la copia a `~/.ssh` con modo 600 y propiedad del usuario del contenedor, y entonces `ssh` la acepta.
+- **Salud del túnel**: `db-tunnel` llega a sano en unos 10 segundos. La comprobación de salud es `pg_isready` **a través** del túnel, y no una comprobación de que el puerto escucha: el cliente de SSH abre el oyente local en cuanto arranca, así que lo segundo daría «sano» con el otro extremo caído.
+- **El cuaderno**: ejecución completa contra la base real, con el estado actual desde `core.event_current`, los nulos contados aparte, «Sin país asignado» como categoría propia, un gráfico, la celda de reproducción etiquetada «REPRODUCCIÓN» y la escritura rechazada por falta de privilegios.
+- **No se rompe lo anterior**: la suite completa en modo local, una sola vez. Dejó al descubierto tres pruebas **obsoletas desde la spec 011**, en `tests/contract/test_api_contract.py`, que afirmaban que `/` y `/docs` devolvían 404 después de que la 011 cambiase eso a propósito; la validación de la 011 solo ejecutó `pytest tests/query_api` y no lo vio. Se actualizaron en esta misma feature, conservando lo que esa prueba protege de verdad: que no exista ninguna ruta de escritura, de administración ni de métricas.
+
+Una lección de método, para la reflexión final: las pruebas de las credenciales fallaron primero con un diagnóstico propio que pasaba la contraseña en crudo, mientras Compose la interpola. El diagnóstico solo fue concluyente al reproducir el fallo **con el servicio real**, la API, y no con una prueba paralela.
+
+### Límites del modo remoto
+
+- **Memoria**: la máquina tiene 1 GiB. PostgreSQL en reposo usa unos 46 MiB, así que sobra para operar, pero **no es sitio para cargas masivas ni pruebas de escala**. Las mediciones de rendimiento de la spec 008 se hicieron en local y **no se rehacen** contra la máquina remota: no serían comparables.
+- **Latencia**: cada consulta atraviesa la red y el túnel. El modo remoto cambia el perfil de tiempos de respuesta de la API, y esa diferencia es de red, no del modelo ni de los índices. No se reinterpreta ninguna medición anterior a la luz de este modo.
+- **Dirección de la máquina**: si las reglas de entrada están limitadas a direcciones concretas y la dirección doméstica cambia, el túnel deja de conectar hasta actualizar la regla. Es un fallo de red, no de la clave ni de la huella.
+- **Las dos bases no se sincronizan**: cada modo opera sobre la suya. Pasar datos de una a otra es un traslado explícito con `pg_dump` y `pg_restore`, y debe hacerse con el productor y el consumidor parados para que los recuentos de origen y destino sean comparables.
+- **Pruebas**: `tests/db` se ejecuta **solo en modo local**, porque su fixture de sesión crea y borra una base de pruebas en el servidor al que apunta. Dar ese poder a una suite automática sobre la base que esta feature protege sería contradictorio.
+
+### Coste
+
+Siguiendo el principio IX, se distingue lo medido de lo supuesto y no se inventa ningún beneficio económico.
+
+| Partida | Valor | Medido o supuesto |
+|---|---|---|
+| Máquina virtual Linux de 1 vCPU y 1 GiB (talla B1s), tarifa de pago por uso | ≈ 7,59 USD al mes (≈ 0,0104 USD/hora, 730 horas) | **Supuesto**: precio de catálogo de rastreadores de precios de terceros, no de la calculadora oficial, y varía por región ([cloudprice.net](https://cloudprice.net/vm/Standard_B1s), [azurespeed.com](https://www.azurespeed.com/AzureVmPricing/Standard_B1s)) |
+| Disco, dirección IP pública y salida de datos | no cuantificados | **Supuesto**: partidas que existen y que este cálculo no cubre |
+| Desembolso real de la autora | 0 USD mientras el crédito del programa para estudiantes lo cubra | **Pendiente de medir**: la cifra válida es el crédito consumido que indique el análisis de costes del portal, no una estimación |
+
+El programa para estudiantes concede un crédito limitado y con fecha de caducidad, así que **el coste cero es temporal**, no una propiedad de la arquitectura: al agotarse el crédito, la máquina pasa a costar la tarifa de catálogo o hay que apagarla. Esto es la misma advertencia que el apartado «Las cuotas gratuitas no son coste cero» hace para Netlify y ngrok. No se calcula ningún retorno de la inversión: la mejora que aporta esta feature es de seguridad y de independencia del portátil, y no se traduce en un ingreso ni en un ahorro medible que se pueda justificar.
 
 ## Análisis y conclusiones (spec 008)
 

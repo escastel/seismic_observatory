@@ -2,6 +2,11 @@
 
 No database: the real application is driven through the ASGI client with its pools unset
 (or replaced by fakes), so everything checked here happens before any query.
+
+Spec 011 published the interactive documentation at /docs and made / redirect to it,
+reverting decision R7 of spec 006 on purpose. Those two routes serve HTML, stay out of
+the OpenAPI document and accept no write method; the contract of the three data
+endpoints did not change. The expectations below say so explicitly.
 """
 
 from __future__ import annotations
@@ -27,6 +32,8 @@ from tests.support.asgi_client import Response, call_asgi  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 EXPECTED_ROUTES = {"/api/eventos", "/api/estadisticas", "/api/salud", "/api/openapi.json"}
+# Interface routes added by spec 011, deliberately outside the contract.
+UI_ROUTES = {"/docs", "/"}
 ALLOWED_ORIGINS = [origin.strip() for origin in os.environ["CORS_ORIGINS"].split(",") if origin.strip()]
 FOREIGN_ORIGIN = "https://evil.example.com"
 
@@ -63,13 +70,13 @@ def tokens(value: str) -> set[str]:
 # --- routes and methods ------------------------------------------------------------------
 
 
-def test_the_exposed_routes_are_exactly_the_contract_ones() -> None:
+def test_the_exposed_routes_are_the_contract_ones_plus_the_documentation() -> None:
     paths = {route.path for route in app.routes}
 
-    assert paths == EXPECTED_ROUTES
+    assert paths == EXPECTED_ROUTES | UI_ROUTES
 
 
-@pytest.mark.parametrize("path", sorted(EXPECTED_ROUTES))
+@pytest.mark.parametrize("path", sorted(EXPECTED_ROUTES | UI_ROUTES))
 @pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE"])
 def test_no_route_accepts_a_write_method(path: str, method: str) -> None:
     response = call(method, path)
@@ -78,10 +85,23 @@ def test_no_route_accepts_a_write_method(path: str, method: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "path", ["/docs", "/redoc", "/api/docs", "/api/redoc", "/openapi.json", "/api/admin", "/api/replay", "/api/reset", "/"]
+    "path",
+    ["/redoc", "/api/docs", "/api/redoc", "/openapi.json", "/api/admin", "/api/replay", "/api/reset", "/otra-cosa"],
 )
-def test_no_documentation_or_administration_route(path: str) -> None:
+def test_no_other_documentation_or_administration_route(path: str) -> None:
     assert call("GET", path).status == 404
+
+
+def test_the_documentation_and_the_root_are_served_as_decided_in_spec_011() -> None:
+    documentation = call("GET", "/docs")
+
+    assert documentation.status == 200
+    assert documentation.headers["content-type"].startswith("text/html")
+
+    root = call("GET", "/")
+
+    assert root.status in {302, 307}
+    assert root.headers["location"].endswith("/docs")
 
 
 def test_openapi_document_is_served_under_the_prefix() -> None:

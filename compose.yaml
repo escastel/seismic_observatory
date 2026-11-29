@@ -248,6 +248,38 @@ services:
     networks:
       - observatorio
 
+  # One-off dump and restore, used to move the data between the local database
+  # and the one on the bastion machine (spec 016). Not started by
+  # `docker compose up`; run it on demand. In Git Bash prefix the command with
+  # MSYS_NO_PATHCONV=1, because /backups is a container path:
+  #   docker compose --profile tools run --rm db-migrate \
+  #     pg_dump -Fd -j 4 -f /backups/observatory
+  #   docker compose -f compose.yaml -f compose.remote-db.yaml --profile tools \
+  #     run --rm db-migrate sh -c 'pg_restore --clean --if-exists -d "$PGDATABASE" /backups/observatory'
+  db-migrate:
+    profiles: ["tools"]
+    # Same version as the server, so pg_dump and pg_restore always match it.
+    image: postgres:16.4
+    # The image entrypoint is reset so pg_dump/pg_restore can be passed directly.
+    entrypoint: []
+    # Writes into ./backups; on Linux export LOADER_UID/LOADER_GID with your own ids.
+    user: "${LOADER_UID:-0}:${LOADER_GID:-0}"
+    environment:
+      # Owner connection: dumping and restoring needs every privilege.
+      PGHOST: ${DB_HOST:-postgres}
+      PGPORT: ${DB_PORT:-5432}
+      PGUSER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      PGDATABASE: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backups:/backups
+    restart: "no"
+    networks:
+      - observatorio
+
   api:
     build:
       context: .
@@ -275,6 +307,45 @@ services:
       timeout: 5s
       retries: 6
       start_period: 15s
+    restart: unless-stopped
+    networks:
+      - observatorio
+
+  # Optional read-only analysis notebook (spec 016):
+  #   docker compose --profile notebook up --build -d jupyter
+  # Then open http://127.0.0.1:8888/lab?token=$JUPYTER_TOKEN
+  jupyter:
+    profiles: ["notebook"]
+    build:
+      context: .
+      dockerfile: jupyter/Dockerfile
+    environment:
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      # Read-only role, the same one the API uses: the notebook cannot write.
+      DB_READER_PASSWORD: ${DB_READER_PASSWORD:?set DB_READER_PASSWORD in .env}
+      # Empty by default so the local mode works without it; the image refuses
+      # to start with an empty token instead of serving with no authentication.
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Published only on this machine, never on the network.
+    ports:
+      - "127.0.0.1:8888:8888"
+    volumes:
+      - ./notebooks:/notebooks
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; socket.create_connection(('127.0.0.1', 8888), timeout=3).close()"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     restart: unless-stopped
     networks:
       - observatorio
