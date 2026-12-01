@@ -33,11 +33,16 @@ Resultado de los escenarios Y1 a Y15 de la [guía de validación](../../../specs
 ## Limitaciones
 
 - **Y7**: la caída se simuló desde el equipo (red del contenedor y reinicio del proceso), no apagando la máquina remota ni cortando Internet. Un reinicio real de la máquina virtual no se probó. El primer método de prueba fue **inválido** y queda registrado: reconectar con `docker network connect` pierde el alias de red del servicio y rompe el DNS, lo que simulaba un fallo inexistente.
-- **Y8**: los casos negativos (huella alterada, acceso con contraseña, reenvío de otro puerto) **no se ejecutaron**: la máquina tiene `fail2ban` y provocar fallos de autenticación a propósito arriesgaba banear la dirección del equipo. La verificación de la huella es indirecta pero sólida: con `StrictHostKeyChecking=yes`, el túnel no habría conectado con una huella equivocada.
+- **Y8**: los casos negativos (huella alterada, acceso con contraseña, reenvío de otro puerto) **no se ejecutan, por decisión expresa de la autora** (2026-12-01): la máquina tiene `fail2ban` y provocar fallos de autenticación a propósito arriesgaba banear la dirección del equipo, que es además la única autorizada en las reglas de entrada del NSG. Queda como limitación consciente, no como olvido. La verificación de la huella es indirecta pero sólida: con `StrictHostKeyChecking=yes` contra el `known_hosts` fijado, el túnel no habría conectado con una huella que no fuera la de la máquina, y conectó.
 - **Y9**: desde la red de la autora **no se puede medir** el 80 ni el 443 de ninguna máquina, porque algo los intercepta para cualquier destino. Habría que repetirlo desde otra red o leer las reglas de entrada en el portal.
 - **Y12**: queda comprobado con el servidor en marcha, pero «no responde desde otra dirección» se acredita por lo que el sistema operativo declara a la escucha, no desde otro dispositivo de la red local. El primer intento, hecho desde un contenedor, fue un **falso positivo** del mismo tipo que el de Y9 y está explicado en su evidencia.
 - **Rendimiento**: no se midió la latencia añadida por el túnel ni se rehicieron las mediciones de la spec 008, que se hicieron en local y no son comparables (la máquina remota tiene 1 GiB de RAM).
 - **Linux**: fuera de alcance por decisión de la autora, como en las specs anteriores.
+
+## Decisiones de alcance de la validación
+
+- **Estado «antes» (T002)**: no se tomó una línea base por separado, y se marca **no aplicable**. La suite se ejecutó ya con los cambios aplicados y ninguno toca `api/`, `common/`, `producer/`, `consumer/` ni `db/`, así que no hay nada que comparar; fabricar una medición a posteriori sería lo contrario de lo que pide el principio IX. Los recuentos de la base local se tomaron cuando hacían falta de verdad, justo antes del volcado.
+- **Casos negativos de Y8**: cerrados como limitación documentada, por la razón explicada arriba.
 
 ## No comprobado
 
