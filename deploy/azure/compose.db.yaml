@@ -1,0 +1,13 @@
+# Override used ON THE BASTION MACHINE, where only PostgreSQL runs:
+#
+#   docker compose -f compose.yaml -f deploy/azure/compose.db.yaml up -d postgres
+#
+# It adds one thing only: the port bound to the machine's loopback interface, so
+# the database is reachable from the machine itself (and therefore through the
+# SSH tunnel) but never from the network. It is never published on 0.0.0.0 and
+# never opened in the firewall. See
+# specs/016-remote-db-notebook/contracts/remote-db-mode.md.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:5432:5432"

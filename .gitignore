@@ -83,6 +83,8 @@ db/seeds/*.jsonl
 *.dump
 *.sql.gz
 pgdata/
+# pg_dump snapshots made for the database migration (spec 016): never versioned
+backups/
 
 # Teacher-provided material stays local (assignment statement, FAQ, guides, support package).
 resources/

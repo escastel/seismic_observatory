@@ -1,0 +1,116 @@
+# Remote database mode (optional, spec 016). PostgreSQL runs on a bastion
+# machine and the rest of the stack reaches it through the db-tunnel container,
+# which lives on the compose network and publishes nothing on this machine:
+#
+#   docker compose -f compose.yaml -f compose.remote-db.yaml up --build -d
+#   docker compose -f compose.yaml -f compose.remote-db.yaml --profile notebook up -d jupyter
+#
+# Without this file nothing changes: the default local mode still runs the five
+# services against the local postgres volume, which this mode never touches.
+# Requires the key and the pinned known_hosts in secrets/ and DB_TUNNEL_* in
+# .env. Tests run in local mode only (research R10). See
+# specs/016-remote-db-notebook/contracts/remote-db-mode.md.
+services:
+  # Not started in this mode: the commands above never enable this profile, and
+  # no service depends on it any more (see the !override blocks below).
+  postgres:
+    profiles: ["local-db"]
+
+  db-tunnel:
+    build:
+      context: .
+      dockerfile: db-tunnel/Dockerfile
+    environment:
+      DB_TUNNEL_HOST: ${DB_TUNNEL_HOST:?set DB_TUNNEL_HOST in .env}
+      DB_TUNNEL_PORT: ${DB_TUNNEL_PORT:-22}
+      DB_TUNNEL_USER: ${DB_TUNNEL_USER:-tunnel}
+      DB_TUNNEL_ALIVE_INTERVAL: ${DB_TUNNEL_ALIVE_INTERVAL:-30}
+      DB_TUNNEL_ALIVE_COUNT: ${DB_TUNNEL_ALIVE_COUNT:-3}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    # Read only. The entrypoint copies both files to $HOME/.ssh with the
+    # permissions OpenSSH demands: Windows bind mounts arrive world readable and
+    # ssh refuses such a private key.
+    volumes:
+      - ${DB_TUNNEL_KEY:-./secrets/db_tunnel_key}:/run/secrets/db_tunnel_key:ro
+      - ${DB_TUNNEL_KNOWN_HOSTS:-./secrets/db_tunnel_known_hosts}:/run/secrets/db_tunnel_known_hosts:ro
+    # No published ports: only services on the compose network reach it.
+    healthcheck:
+      # A real connection through the tunnel. The local listener exists as soon
+      # as ssh starts, so checking that the port listens would report healthy
+      # with the far end unreachable.
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -p 5432 -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - observatorio
+
+  # DB_HOST is set here, not taken from .env, so switching modes never means
+  # editing .env and the remote mode cannot accidentally point at the local
+  # database. depends_on is a keyed sequence and merges by key, so it needs
+  # !override to drop the dependency on postgres instead of adding to it.
+  producer:
+    environment:
+      DB_HOST: db-tunnel
+    depends_on: !override
+      kafka:
+        condition: service_healthy
+      db-tunnel:
+        condition: service_healthy
+
+  consumer:
+    environment:
+      DB_HOST: db-tunnel
+    depends_on: !override
+      kafka:
+        condition: service_healthy
+      db-tunnel:
+        condition: service_healthy
+
+  api:
+    environment:
+      DB_HOST: db-tunnel
+    depends_on: !override
+      db-tunnel:
+        condition: service_healthy
+
+  catalog-loader:
+    environment:
+      DB_HOST: db-tunnel
+    depends_on: !override
+      kafka:
+        condition: service_healthy
+      db-tunnel:
+        condition: service_healthy
+
+  replay:
+    environment:
+      DB_HOST: db-tunnel
+    depends_on: !override
+      kafka:
+        condition: service_healthy
+      db-tunnel:
+        condition: service_healthy
+
+  quality-reprocess:
+    environment:
+      DB_HOST: db-tunnel
+    depends_on: !override
+      db-tunnel:
+        condition: service_healthy
+
+  jupyter:
+    environment:
+      DB_HOST: db-tunnel
+    depends_on: !override
+      db-tunnel:
+        condition: service_healthy
+
+  db-migrate:
+    environment:
+      PGHOST: db-tunnel
+    depends_on: !override
+      db-tunnel:
+        condition: service_healthy

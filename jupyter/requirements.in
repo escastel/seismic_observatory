@@ -1,0 +1,8 @@
+# Direct dependencies of the notebook service. Regenerate requirements.txt with
+# the pip-compile command recorded in its header:
+#   pip-compile --strip-extras --no-emit-index-url \
+#     --output-file=jupyter/requirements.txt jupyter/requirements.in
+jupyterlab==4.6.6
+psycopg[binary]==3.2.3
+pandas==3.1.1
+matplotlib==3.11.2
