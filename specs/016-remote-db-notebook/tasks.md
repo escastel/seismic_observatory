@@ -130,7 +130,7 @@ contratos (nunca `fork`).
 - [X] T028 [P] [US4] [A3] Crear `notebooks/README.md` (español): qué es la carpeta, cómo se levanta el cuaderno en cada modo, de dónde sale el token, que la conexión es de solo lectura y que no se guardan salidas con configuración ni credenciales
 - [X] T029 [US4] [A0] Levantar el cuaderno en **modo local** (`docker compose --profile notebook up --build -d jupyter`) y ejecutar `01-current-state.ipynb` de principio a fin; comprobar la tabla, el gráfico, el rechazo de la escritura y la etiqueta «REPRODUCCIÓN»; capturas y resultado en `docs/evidence/016/y11-notebook.md`
 - [X] T030 [US4] [A0] Repetir en **modo remoto** sin tocar el cuaderno (`-f compose.yaml -f compose.remote-db.yaml --profile notebook`) y comprobar que funciona igual; añadir a `docs/evidence/016/y11-notebook.md`
-- [ ] T031 [US4] [A0] Verificar Y12: `docker compose ps jupyter` muestra la publicación en `127.0.0.1:8888`; una petición a `http://<IP-del-equipo-en-la-LAN>:8888` **no** responde; sin token, la interfaz no abre. Guardar en `docs/evidence/016/y12-notebook-binding.md` sin escribir la IP real del equipo
+- [X] T031 [US4] [A0] Verificar Y12: `docker compose ps jupyter` muestra la publicación en `127.0.0.1:8888`; una petición a `http://<IP-del-equipo-en-la-LAN>:8888` **no** responde; sin token, la interfaz no abre. Guardar en `docs/evidence/016/y12-notebook-binding.md` sin escribir la IP real del equipo
 
 **Checkpoint**: el análisis funciona en los dos modos y no puede escribir.
 
