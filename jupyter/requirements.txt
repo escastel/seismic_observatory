@@ -145,6 +145,8 @@ matplotlib-inline==0.2.2
     #   ipython
 mistune==3.4.0
     # via nbconvert
+narwhals==2.30.0
+    # via plotly
 nbclient==0.11.0
     # via nbconvert
 nbconvert==7.17.2
@@ -174,6 +176,7 @@ packaging==26.4
     #   jupyterlab-server
     #   matplotlib
     #   nbconvert
+    #   plotly
 pandas==3.1.1
     # via -r jupyter/requirements.in
 pandocfilters==1.5.1
@@ -186,6 +189,8 @@ pillow==13.0.0
     # via matplotlib
 platformdirs==4.14.9
     # via jupyter-core
+plotly==7.1.0
+    # via -r jupyter/requirements.in
 prometheus-client==0.26.0
     # via jupyter-server
 prompt-toolkit==3.0.53

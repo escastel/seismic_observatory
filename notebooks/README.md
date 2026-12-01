@@ -52,6 +52,54 @@ docker compose --profile notebook stop jupyter
   red y no se expone por ngrok.
 - Los cuadernos se editan y se guardan en esta carpeta, que está montada dentro del contenedor.
 
+## Cuadro de mando: `02-dashboard.ipynb`
+
+Cuaderno estático con tres vistas: **fenómeno** (evaluación y análisis de los sismos), **tubería**
+(operación de la carga desde USGS) y **fuente** (calidad del dato). Las métricas se leen de
+`db/queries/dashboard.sql`, que está montado en solo lectura dentro del contenedor en `/queries`; el
+cuaderno solo les da forma y no escribe en la base. Muestra descripciones, no predicciones ni evaluaciones
+de riesgo.
+
+Se abre igual que `01-current-state.ipynb`: arranca el contenedor `jupyter` con una de las órdenes de
+«Cómo arrancarlo», entra en la dirección con tu token y abre `02-dashboard.ipynb` desde la carpeta de
+cuadernos.
+
+Comprobación automática del cuaderno ejecutado (sale con 0 solo si cumple las reglas de presentación y
+no aparece ningún secreto ni dirección en las salidas). Requiere el stack levantado:
+
+```bash
+docker compose -f compose.yaml -f compose.remote-db.yaml --profile notebook \
+    exec -T -e CHECK_FORBIDDEN_WORDS='<cuenta de administración>' jupyter \
+    python -I - < tests/notebook/check_dashboard.py
+```
+
+`CHECK_FORBIDDEN_WORDS` (opcional, separadas por comas) son palabras que no pueden aparecer en ninguna
+salida, como el nombre de la cuenta de administración de la máquina remota. Se dan al ejecutar y nunca
+se escriben en el repositorio.
+
+Exportación a HTML, ejecutando el cuaderno dentro del contenedor. Los scripts externos quedan desactivados
+(`--HTMLExporter.mathjax_url=` y `--HTMLExporter.require_js_url=`). El resultado va a `data/exports/`, que
+Git ignora; crea esa carpeta si no existe:
+
+```bash
+docker compose -f compose.yaml -f compose.remote-db.yaml --profile notebook \
+    exec -T jupyter jupyter nbconvert --to html --execute --stdout \
+    --HTMLExporter.mathjax_url= --HTMLExporter.require_js_url= 02-dashboard.ipynb \
+    > data/exports/02-dashboard-<AAAAMMDD-HHMM>.html
+```
+
+En Git Bash (Windows), antepón `MSYS_NO_PATHCONV=1` a las órdenes que pasen rutas de contenedor, por
+ejemplo `MSYS_NO_PATHCONV=1 docker compose ...`, para que no se conviertan en rutas de Windows.
+
+El cuaderno se versiona **sin salidas**. Antes de cada commit, límpialas dentro del contenedor (no hace falta tener Jupyter en el equipo; `notebooks/` está montado, así que el cambio queda en el fichero del repositorio):
+
+```bash
+MSYS_NO_PATHCONV=1 docker compose -f compose.yaml -f compose.remote-db.yaml --profile notebook \
+    exec -T jupyter jupyter nbconvert --clear-output --inplace 02-dashboard.ipynb
+```
+
+En modo local, la misma orden sin `-f compose.remote-db.yaml`.
+
 ## Antes de guardar un cuaderno
 
 - No guardes salidas de celdas que muestren configuración (variables de entorno, rutas, nombres de

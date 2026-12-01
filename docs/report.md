@@ -1,7 +1,7 @@
 # Memoria del Observatorio Sísmico
 
 Este documento reúne las decisiones de diseño del observatorio, su justificación y las evidencias de cada
-funcionalidad (specs 002 a 011 y 016). Las cifras proceden de mediciones y consultas guardadas en `docs/evidence/NNN/`; cada apartado
+funcionalidad (specs 002 a 011, 016 y 017). Las cifras proceden de mediciones y consultas guardadas en `docs/evidence/NNN/`; cada apartado
 indica el instante en que se obtuvieron, porque la base crece con el feed en vivo (por ejemplo, `core` tenía 34.045 eventos el
 2026-11-16, 34.207 el 2026-11-17 y 32.978 terremotos reales en la medición de calidad del 2026-11-16: no son contradicciones, son
 instantes distintos). Los datos sintéticos y de reproducción quedan fuera de todo análisis de datos reales.
@@ -18,13 +18,14 @@ instantes distintos). Los datos sintéticos y de reproducción quedan fuera de t
 8. [Ajustes del panel (spec 010)](#ajustes-del-panel-spec-010)
 9. [Documentación pública de la API (spec 011)](#documentación-pública-de-la-api-spec-011)
 10. [Base de datos remota y cuaderno de análisis (spec 016)](#base-de-datos-remota-y-cuaderno-de-análisis-spec-016)
-11. [Análisis y conclusiones (spec 008)](#análisis-y-conclusiones-spec-008)
-12. [Complejidad y rendimiento (spec 008)](#complejidad-y-rendimiento-spec-008)
-13. [Costes, escalado y mejoras (spec 008)](#costes-escalado-y-mejoras-spec-008) (y [evaluacion-financiera.md](evaluacion-financiera.md))
-14. [Trazabilidad y cierre de entregables (spec 008)](#trazabilidad-y-cierre-de-entregables-spec-008)
-15. [Modelo conceptual](#modelo-conceptual), [lógico](#modelo-lógico) y [físico](#modelo-físico)
-16. [Diccionario de datos](#diccionario-de-datos)
-17. [Índices](#índices)
+11. [Cuadro de mando (spec 017)](#cuadro-de-mando-spec-017)
+12. [Análisis y conclusiones (spec 008)](#análisis-y-conclusiones-spec-008)
+13. [Complejidad y rendimiento (spec 008)](#complejidad-y-rendimiento-spec-008)
+14. [Costes, escalado y mejoras (spec 008)](#costes-escalado-y-mejoras-spec-008) (y [evaluacion-financiera.md](evaluacion-financiera.md))
+15. [Trazabilidad y cierre de entregables (spec 008)](#trazabilidad-y-cierre-de-entregables-spec-008)
+16. [Modelo conceptual](#modelo-conceptual), [lógico](#modelo-lógico) y [físico](#modelo-físico)
+17. [Diccionario de datos](#diccionario-de-datos)
+18. [Índices](#índices)
 
 ## Alcance y decisiones
 
@@ -870,6 +871,89 @@ Siguiendo el principio IX, se distingue lo medido de lo supuesto y no se inventa
 
 El programa para estudiantes concede un crédito limitado y con fecha de caducidad, así que **el coste cero es temporal**, no una propiedad de la arquitectura: al agotarse el crédito, la máquina pasa a costar la tarifa de catálogo o hay que apagarla. Esto es la misma advertencia que el apartado «Las cuotas gratuitas no son coste cero» hace para Netlify y ngrok. No se calcula ningún retorno de la inversión: la mejora que aporta esta feature es de seguridad y de independencia del portátil, y no se traduce en un ingreso ni en un ahorro medible que se pueda justificar.
 
+## Cuadro de mando (spec 017)
+
+Un cuaderno nuevo, [notebooks/02-dashboard.ipynb](../notebooks/02-dashboard.ipynb), con tres vistas estáticas sobre la base de la nube (modo remoto de la 016) y el rol de solo lectura. Todas las cifras salen de 19 consultas con nombre y denominador en [db/queries/dashboard.sql](../db/queries/dashboard.sql), con el mismo formato que `quality.sql`. El cuaderno solo les da forma. Es la definición que heredará Metabase en la spec 018: lo que se transfiere es el SQL, no el Python, y las cifras de los dos front-ends coinciden por construcción. Especificación, plan y contratos: [specs/017-notebook-dashboard/](../specs/017-notebook-dashboard/). Evidencia: [evidence/017/](evidence/017/README.md).
+
+### Tres familias, separadas por de quién es la culpa
+
+Cada métrica responde a la pregunta «si este número se pone mal, ¿de quién es la culpa y qué hago?»:
+
+| Vista | Familia | Qué mide | Contexto | Público |
+|-------|---------|----------|----------|---------|
+| 1 | Fenómeno (la Tierra) | Eventos, M ≥ 4, magnitud máxima, sin país asignado; ventanas horarias, países, magnitudes | Comparación equivalente con 2025; **nunca** objetivo ni semáforo | Evaluación y análisis |
+| 2 | Tubería (el software del proyecto) | Frescura, ciclos, fallos definitivos, cuarentena nueva; retardo, duración de la consulta, reintentos | **Objetivo y estado** (cumple / no cumple / sin datos) | Operación |
+| 3 | Fuente (lo que publica USGS) | Profundidad = 10 km, sin magnitud, revisados, profundidad negativa; tipos de magnitud | **Línea base** con los mismos filtros, sin estado | Calidad del dato |
+
+«Sin país asignado» (35 % del último día, 74 % de todo el histórico) va en la vista 1 como una categoría más, no como defecto: un punto sin polígono no es un error (principio IV, conclusión C1).
+
+### Umbrales y su origen
+
+Ningún umbral sale de la intuición: cada uno deriva de la configuración por omisión o de una línea base medida. Una prueba comprueba que los derivados de la configuración coinciden con `compose.yaml`.
+
+| Métrica | Objetivo | Origen |
+|---------|----------|--------|
+| Frescura | < 180 s | `--max-age 180` de la comprobación de salud del productor |
+| Ciclos | ≥ 95 % de los esperados | `PRODUCER_INTERVAL_SECONDS = 60` → 1.440 al día |
+| Fallos definitivos | 0 | `USGS_MAX_ATTEMPTS = 4`: una fila con error ya agotó los intentos |
+| Mediana del retardo ocurrencia → ingesta | < 5 min | Línea base medida: 3,3 min (365 eventos, 22 ejecuciones continuas) |
+| p95 de la duración de la consulta a USGS | < 30.000 ms | `USGS_TIMEOUT_SECONDS = 30` |
+| Reintentos medios | ≤ 1,1 | Línea base: 1,00-1,02 por día |
+| Cuarentena nueva | 0 | 2 filas reales en todo el histórico |
+
+### Tres definiciones precisadas al medir
+
+El diseño se acordó antes de la spec. Medirlo contra la nube el 2026-12-01 obligó a precisar tres definiciones, sin cambiar ningún umbral:
+
+1. **Retardo.** Sobre todos los eventos del feed, la mediana es de 438 min: el equipo no está encendido de forma continua y, al arrancar, el productor recupera hasta 24 horas de eventos. Ese retardo es del apagado, no de la tubería. La métrica cuenta solo los eventos ocurridos dentro de una ejecución continua del productor, es decir, con huecos entre consultas de 180 s o menos, y así da 3,3 min.
+2. **Profundidad de 10 km.** Con todo el histórico real, el 0 % de los eventos con M < 2,5 tiene profundidad 10 km, el 3,2 % con 2,5 ≤ M < 4 y el 45,1 % con M ≥ 4. Una línea base del 41-45 %, dominada por el catálogo M ≥ 4, frente al feed con todas las magnitudes (≈ 4 %) fabricaría una caída de 40 puntos que no es ningún cambio de USGS. Por eso la comparación usa M ≥ 4 en los dos periodos (2025 frente a los 7 últimos días). Es el principio VII aplicado a la calidad. La vista lo enseña con un gráfico por banda de magnitud.
+3. **Ciclos.** El productor estuvo en marcha 42 horas en 15 días, así que el KPI de ciclos casi nunca cumplirá, y es correcto que lo diga: mide si hubo ingesta en las 24 horas, no si el software falla cuando está encendido.
+
+### Por qué barras y bullet graph, y no tarta ni velocímetro
+
+El ejemplo de clase de la sesión 10 usa una tarta para la distribución por categoría y un velocímetro para «ventas frente al objetivo», justo lo que desaconsejan los principios de la misma sesión. Aquí se cambian:
+
+- **Tarta → barras ordenadas con etiqueta directa.** El reparto por país tiene más de 100 categorías y la tarta solo permite comparar áreas, mal y con pocos valores. Las barras se leen por longitud, empiezan en cero y van ordenadas por valor.
+- **Velocímetro → bullet graph.** Un velocímetro gasta un círculo en un número y una marca. El bullet graph da lo mismo (valor, objetivo y escala) en una línea, y permite poner tres indicadores uno debajo de otro para compararlos (vista 2).
+
+Otras reglas de diseño aplicadas:
+
+- Como máximo 4 KPI y 3 gráficos por vista, dentro del límite de 5 a 7 de Few.
+- Lectura en Z: arriba a la izquierda va la línea que declara periodo, filtros, unidad y registros sin valor (principio VII); debajo, la fila de KPI y después los gráficos.
+- Color solo con significado: un único color de alerta para «no cumple» (y solo en la vista 2), «cumple» en un tono discreto y «Sin país asignado» siempre con su propio tono.
+- Sin fondos, marcos ni rejillas.
+
+Una comprobación automática sobre el cuaderno **ejecutado** (`tests/notebook/check_dashboard.py`) verifica los tipos de traza, los límites por vista, el color de alerta y la ausencia de secretos.
+
+### Estático y exportable
+
+Sin `ipywidgets` ni ningún control que necesite un núcleo, ni ahora ni después; si algún día hace falta interactividad, irá dentro de la figura (`updatemenus`). La exportación con `nbconvert` da un HTML de unos 5 MB que se ve sin núcleo y sin conexión. Dos detalles lo hicieron posible:
+
+- El renderizador `"notebook"` de Plotly 7.1.0 carga MathJax desde un CDN sin opción para evitarlo, así que cada figura se muestra con `fig.to_html(include_mathjax=False)` e incrusta plotly.js una sola vez.
+- Se vacían los dos scripts de CDN que añade la plantilla de `nbconvert`.
+
+El cuaderno se versiona sin salidas y la exportación va a `data/exports/`, sin versionar: plotly.js pesa unos 5 MB y la salida cambia con los datos vivos.
+
+La única dependencia nueva es Plotly 7.1.0, fijada a versión exacta. La 7.2.0 tenía solo 7 días.
+
+### Coste medido e índice nuevo
+
+Cada consulta se midió con `EXPLAIN (ANALYZE, BUFFERS)` en tres tamaños sintéticos (10.000, 100.000 y 1.000.000 de eventos, base local) y con el volumen real de la nube. La regla de índice se fijó antes de medir y es la misma de la spec 002 (resultado en «Índices»).
+
+- **Se conserva un índice nuevo**, `core.extraction (source, purpose, requested_at)`, en [062_dashboard_indexes.sql](../db/sql/062_dashboard_indexes.sql). Con un millón de filas hace ×506 más rápida `pipeline-cycles`. Está aplicado también a la base de la nube, con confirmación expresa, y allí el planificador ya lo usa con el volumen actual.
+- **Tres consultas se reescribieron por su forma**, no con índices: el retardo, los revisados y la profundidad por banda de magnitud. Con un millón de filas pasaron de 553, 1.906 y 887 ms a 260 (5,5 con el índice), 616 y 152 ms. La segunda versión del retardo dependía tanto del índice que sin él tardaba 261 s; se descartó por eso.
+- **Lo que sigue siendo lineal**: las consultas de la vista 3 leen todo el feed anterior, porque esa es su línea base, y con un millón de filas tardan 150-620 ms. Con 100 millones habría que acotar la línea base a una ventana fija o mantener agregados diarios.
+
+Con el volumen actual de la nube, ninguna consulta pasa de 24 ms de servidor y el cuaderno completo tarda unos 17 s, casi todo el arranque del núcleo y el túnel.
+
+### Límites
+
+- **Muestra pequeña en la vista 3**: unos 60 eventos de M ≥ 4 en 7 días; un porcentaje se mueve varios puntos por un evento. La vista lo declara.
+- **Cobertura parcial del feed**: solo cubre los días con el equipo encendido, y el catálogo de 2026 llega hasta el 2026-11-14.
+- **Periodo de la vista 1**: termina al empezar la hora en curso, así que puede diferir unos minutos de las «últimas 24 h» del panel. Se declara en la propia vista.
+- **Escritorio**: la vista móvil queda fuera de alcance, por decisión de diseño.
+- **Comprobación visual pendiente**: que la exportación se ve bien a ojo con la red desactivada la confirma la autora; el agente no tiene cómo ver imágenes.
+
 ## Análisis y conclusiones (spec 008)
 
 Cinco conclusiones sobre datos **reales** (esquema `core`; reproducción y datos sintéticos excluidos: 1.013
@@ -1306,6 +1390,7 @@ temporal):
 | [040_event_tables.sql](../db/sql/040_event_tables.sql) | Plantilla por esquema: tablas de eventos y `apply_event_version` |
 | [050_schema_rules.sql](../db/sql/050_schema_rules.sql) | Reglas de `replayed_at` en cada esquema y `replay.reset()` |
 | [060_indexes.sql](../db/sql/060_indexes.sql) | Plantilla por esquema: índices secundarios que superaron la medición |
+| [062_dashboard_indexes.sql](../db/sql/062_dashboard_indexes.sql) | Solo `core`: índice de `extraction` del cuadro de mando (spec 017), idempotente para bases existentes |
 | [070_grants.sql](../db/sql/070_grants.sql) | Privilegios mínimos de los dos roles |
 
 Restricciones principales: longitud en [−180, 180] y latitud en [−90, 90]; magnitud,
@@ -1507,11 +1592,12 @@ con 1.000.000 de filas:
 | `event_current (country_id, event_time)` | Un país en un mes | 55,1 ms · 20.073 | 0,28 ms · 324 | ×199 | 30,1 MiB |
 | `event_current (magnitude, event_time)` | Magnitud ≥ 4 en un año | 40,4 ms · 20.073 | 1,00 ms · 988 | ×40 | 30,1 MiB |
 | `core.extraction (requested_at)` parcial, solo feed correcto | `last_ingestion` | 79,0 ms · 19.608 | 0,016 ms · 4 | ×4.936 | 19,8 MiB |
+| `core.extraction (source, purpose, requested_at)` (spec 017) | Consultas del feed en vivo de una ventana (vista 2 del cuadro de mando) | 171,7 ms (`pipeline-cycles`) | 0,34 ms | ×506 | 38,8 MiB |
 | Clave primaria `event_version (event_id, updated_at)` | Versiones de un evento | 68,0 ms · 61.824 (copia sin clave) | 0,014 ms · 4 | ×4.859 | 70,6 MiB |
 
 Los cuatro índices secundarios están en [060_indexes.sql](../db/sql/060_indexes.sql), cada uno
 con un comentario que cita su consulta y su medición. Se crean en `core` y en `replay`; el de
-`extraction`, solo en `core`, que es donde existe la tabla.
+`extraction`, solo en `core`, que es donde existe la tabla. El de la spec 017 está en [062_dashboard_indexes.sql](../db/sql/062_dashboard_indexes.sql), con la misma regla y su propia medición ([dashboard-benchmark.md](evidence/017/dashboard-benchmark.md), [q16-q18-indexes.md](evidence/017/q16-q18-indexes.md)); a diferencia de su mejora en `pipeline-cycles` (×506), en `pipeline-cycles-hourly` es ×22 y en el retardo ×47.
 
 Matices de la medición:
 
@@ -1529,6 +1615,8 @@ Matices de la medición:
 | Candidato | Resultado con 1.000.000 de filas | Decisión |
 |---|---|---|
 | BRIN sobre `event_current (event_time)` | Últimas 24 h ×34 (1,56 ms) y un mes por hora ×2,0 (25,6 ms); ocupa 0,02 MiB | No se crea: R11 lo prevé solo como medición, y el B-tree es más rápido en las dos consultas (×126 y ×2,4). Es la alternativa si el espacio pasara a ser el límite |
+| `core.event_current (source, event_time)` (spec 017) | Consultas de la vista 3 del cuadro de mando: ×1,8 como máximo | No se crea: no llega a ×2; esas consultas leen casi todo el feed por diseño |
+| `core.quarantine (quarantined_at)` (spec 017) | ×13,5, pero 0,2 ms sin índice | No se crea: ninguna consulta es candidata (la tabla es pequeña) |
 | Índice aparte sobre `event_version (event_id)` | — | No se crea: la clave primaria ya empieza por `event_id`. El modelo anterior tenía este índice duplicado (`ix_event_versions_external_id`) |
 
 ### Razonamiento para 100 millones de registros
