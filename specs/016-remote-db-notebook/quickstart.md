@@ -180,6 +180,18 @@ solo no verifica nada. Lo que verifica es la comparación con la huella obtenida
 Si el puerto SSH no es el 22, la entrada de `known_hosts` tiene la forma `[host]:puerto` y hay que
 buscarla así con `ssh-keygen -F '[<host>]:<puerto>'`.
 
+> **Si paras y vuelves a arrancar la máquina virtual, comprueba su dirección.** Con una IP
+> pública **dinámica**, Azure le asigna otra distinta en cada arranque, y entonces hay que
+> actualizar **dos** cosas: `DB_TUNNEL_HOST` en `.env` y el fichero
+> `secrets/db_tunnel_known_hosts`, porque sus entradas van indexadas por dirección (la clave del
+> servidor es la misma, pero la línea no casa con la dirección nueva). Se rehace con
+> `bash db-tunnel/extract-known-hosts.sh` después de conectar una vez por `ssh` y aceptar la clave
+> comparándola con la del portal. El síntoma es `ssh: connect to host <vm> port 22: Connection
+> refused` o un tiempo de espera agotado, con el túnel reiniciándose sin parar.
+>
+> Para evitarlo del todo, en el portal se puede reservar una **IP pública estática** para la
+> máquina; también hace estables las reglas de entrada del NSG limitadas por dirección.
+
 ### Paso 3 · Variables de `.env`
 
 Añadir al `.env` del equipo, con los valores reales (ver `.env.example` para la plantilla):
