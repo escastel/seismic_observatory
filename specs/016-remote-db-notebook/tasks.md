@@ -53,12 +53,14 @@ contratos (nunca `fork`).
 
 ## Format: `[ID] [P?] [Story] [A#] Descripción con ficheros`
 
+Marcas: `[X]` hecha y verificada, `[ ]` pendiente, `[~]` cerrada sin ejecutar por decisión expresa de la autora, con el motivo en la propia tarea.
+
 ---
 
 ## Phase 1: Setup
 
 - [X] T001 [A0] Comprobar la rama `016-remote-db-notebook` y que `.specify/feature.json` apunta a `specs/016-remote-db-notebook`; arrancar Docker Desktop si no está en marcha (`docker info` falla ahora mismo) y confirmar `docker compose version` ≥ 2.24.4 (hace falta para `!override`, research R1)
-- [ ] T002 [A0] Guardar el estado «antes» en `docs/evidence/016/00-environment.md`: versión de Docker y de Compose; `docker compose ps` del modo local con los cinco servicios sanos; recuentos por tabla de `core` y `replay` de la base local (consulta por el contenedor `postgres`, sin imprimir contraseñas); número de pruebas en verde de la suite completa en modo local (`docker compose -f compose.yaml -f compose.dev.yaml run --rm tests python -m pytest -q`, **una sola vez**); y el inventario de `secrets/` (solo nombres de fichero, nunca contenido)
+- [~] T002 [A0] **NO APLICABLE** (decisión de la autora, 2026-12-01). El estado «antes» no se tomó por separado: la suite se ejecutó ya con los cambios aplicados y ninguno toca `api/`, `common/`, `producer/`, `consumer/` ni `db/` (`git diff --stat` de esas rutas vacío), así que no hay línea base que medir. Fabricarla a posteriori sería exactamente lo que prohíbe el principio IX. Los recuentos de la base local se tomaron cuando hacían falta, antes del volcado (ver `docs/evidence/016/y10-migration.md`).
 
 ---
 
@@ -90,7 +92,7 @@ contratos (nunca `fork`).
 - [X] T015 [US1] [A0] Verificar Y9 desde el equipo, **sin entrar en la máquina remota**: que el 5432 de la máquina no acepta conexiones (`nc -vz` o equivalente, con tiempo de espera corto) y que el único puerto que responde es el de SSH. La dirección se toma de `.env` dentro del propio contenedor o script, **sin imprimirla**; la evidencia va en `docs/evidence/016/y9-remote-surface.md` con un marcador como `<vm>`. Anotar que el NSG de Azure limita además el 22 a las direcciones de la autora, de modo que desde cualquier otra dirección no responde ningún puerto (más restrictivo que SC-001, que solo exige que el 5432 no responda)
 - [X] T016 [US1] [A0] Crear `secrets/db_tunnel_known_hosts` **extrayéndolo** de `~/.ssh/known_hosts` con `ssh-keygen -F`, que ya contiene la entrada que la autora verificó contra la salida de «Ejecutar comando» del portal en su primera conexión; `~/.ssh` se lee, **nunca se modifica**. Comprobar con `ssh-keygen -lf` que la entrada extraída es ED25519 y que su huella es la que la autora confirma como buena; si no coincide, **parar** y avisar. Guardar en `docs/evidence/016/y8-fingerprint.md` solo el resultado de la comparación, el tipo de clave y el canal fuera de banda usado (portal de Azure), **nunca** la huella completa ni la dirección
 - [X] T017 [US1] [A0] Arrancar solo el túnel (`docker compose -f compose.yaml -f compose.remote-db.yaml up --build -d db-tunnel`), esperar `healthy` y comprobar con `pg_isready` desde otro contenedor de la red que la base remota responde **a través** del túnel; registrar el tiempo hasta `healthy` en `docs/evidence/016/y4-tunnel-health.md`
-- [ ] T018 [US1] [A0] Verificar Y8 (casos negativos): (a) con un carácter alterado en una copia temporal del `known_hosts`, el túnel queda `unhealthy` y el registro dice que la clave del host no coincide; (b) un intento de acceso con contraseña se rechaza; (c) un intento de reenviar un puerto distinto del 5432 con la cuenta del túnel se rechaza por `PermitOpen`. **Un solo intento por caso**: la máquina tiene `fail2ban` y una ráfaga de fallos banearía la dirección del equipo (si pasa, se recupera con «Ejecutar comando» del portal de Azure, que no necesita SSH). El caso (a) no llega a la máquina, así que no cuenta para `fail2ban`. Restaurar el `known_hosts` bueno al terminar y dejar constancia en `docs/evidence/016/y8-fingerprint.md`
+- [~] T018 [US1] [A0] **CERRADA COMO LIMITACIÓN DOCUMENTADA** (decisión de la autora, 2026-12-01). Los casos negativos de Y8 (huella alterada, acceso con contraseña, reenviar un puerto distinto del 5432) **no se ejecutan**: la máquina remota tiene `fail2ban` y provocar fallos de autenticación a propósito arriesga banear la dirección del equipo. La verificación de la huella queda acreditada de forma indirecta pero sólida: con `StrictHostKeyChecking=yes` contra el `known_hosts` fijado, el túnel no habría conectado con una huella que no fuera la de la máquina. Consta en «Limitaciones» de `docs/evidence/016/README.md`.
 
 **Checkpoint**: US1 verificable por sí sola, sin el resto del stack.
 
