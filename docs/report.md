@@ -952,7 +952,7 @@ Con el volumen actual de la nube, ninguna consulta pasa de 24 ms de servidor y e
 - **Cobertura parcial del feed**: solo cubre los días con el equipo encendido, y el catálogo de 2026 llega hasta el 2026-11-14.
 - **Periodo de la vista 1**: termina al empezar la hora en curso, así que puede diferir unos minutos de las «últimas 24 h» del panel. Se declara en la propia vista.
 - **Escritorio**: la vista móvil queda fuera de alcance, por decisión de diseño.
-- **Comprobación visual pendiente**: que la exportación se ve bien a ojo con la red desactivada la confirma la autora; el agente no tiene cómo ver imágenes.
+- **Comprobación visual**: la autora abrió la exportación con la red desactivada y la dio por buena. Una revisión posterior, con capturas del HTML, encontró y corrigió tres solapes (títulos de los bullet graph y una entrada fantasma en la leyenda) que las comprobaciones automáticas no detectan, porque miran la estructura del cuaderno y no su maquetación ([q4-q6-notebook.md](evidence/017/q4-q6-notebook.md)).
 
 ## Análisis y conclusiones (spec 008)
 

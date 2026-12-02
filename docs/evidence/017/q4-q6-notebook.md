@@ -32,7 +32,7 @@ Repetida tras la revisión de textos de la sesión principal (aviso de periodo i
 - **Orden**: `docker compose -f compose.yaml -f compose.remote-db.yaml --profile notebook exec -T jupyter jupyter nbconvert --to html --execute --stdout --HTMLExporter.mathjax_url= --HTMLExporter.require_js_url= 02-dashboard.ipynb > data/exports/02-dashboard-20261201-1049.html`
 - **Esperado**: fichero en `data/exports/` (ignorado por Git), sin `<script src="http`, con las tres figuras.
 - **Observado**: código de salida **0**; 5.258.761 bytes; SHA-256 `2ae0c4ec2eadcbf2dbea419122fe20f2cbfd24d07314e0d0f802ee922ec748b8`; scripts con `src`: solo 2 `<script src="">` vacíos; 3 llamadas `Plotly.newPlot`. `git check-ignore` confirma que `data/exports/` no se versiona.
-- **Pendiente de la usuaria**: abrir el HTML en el navegador **con la red desactivada** y confirmar a ojo que se ven las tres vistas. En este equipo no hay ningún renderizador de imágenes disponible para la sesión, así que esa comprobación visual no la puede hacer el agente.
+- **Revisión visual sin red**: la autora abrió el HTML en el navegador con la red desactivada el 2026-12-02 y lo dio por bueno («ya lo comprobé»; no anotó más detalle). Esa comprobación se hizo sobre la exportación del 2026-12-01, anterior a los arreglos de la revisión visual de abajo; la captura posterior a los arreglos la hizo el agente con Chrome sin interfaz. **Superada.**
 
 ## Revisión visual del 2026-12-02 (posterior a Q5 y Q6)
 
@@ -47,4 +47,4 @@ Q5 comprueba estructura (tipos de traza, recuentos, secretos), no maquetación. 
 
 **Comprobación tras el arreglo**: nueva captura con la misma orden: sin solapes en las tres vistas, leyenda correcta, sin código. `tests/notebook/check_dashboard.py` sigue saliendo con 0 (4 KPI y 3, 2 y 2 gráficos) y el cuaderno versionado sigue sin salidas.
 
-**Sigue pendiente (decisión de la autora)**: abrir la exportación en el navegador con la red desactivada y confirmarlo a ojo. Observaciones sin arreglar: en la vista 2 las barras «esperadas» de ciclos por hora dominan el gráfico porque el equipo estuvo apagado, y la etiqueta del bullet de la vista 1 queda algo más alta que las de los demás KPI.
+**Gráfico de ciclos por hora (vista 2), cambiado a petición de la autora el 2026-12-02**: las barras «esperadas» tapaban a las registradas cuando el equipo estuvo apagado. Ahora solo se pintan las consultas registradas por hora y lo esperado es una raya negra por hora, tomada de la columna `expected` de `pipeline-cycles-hourly` (una forma del gráfico, no una traza ni un cálculo). La captura posterior muestra las horas sin ingesta como ceros bajo la raya y la hora en curso rayada. `check_dashboard.py` sigue saliendo con 0 (vista 2: 4 KPI y 2 gráficos). Sin arreglar: la etiqueta del bullet de la vista 1 queda algo más alta que las de los demás KPI.
