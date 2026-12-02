@@ -345,7 +345,7 @@ GROUP BY b.bin_from
 ORDER BY b.bin_from;
 
 -- name: phenomenon-coverage
--- Denominador: un día UTC por fila, desde el primer día con eventos reales hasta el día de la referencia. Un día tiene cobertura completa de todas las magnitudes (all_covered) solo si el feed en vivo existía y no hubo un hueco de más de 24 h entre consultas correctas que oculte sucesos de ese día (el feed solo mira 24 h atrás); m4_covered es verdadero por construcción antes del fin de la carga del catálogo (core.extraction con purpose = 'historical_load') y después sigue la misma regla.
+-- Denominador: un día UTC por fila, desde el primer día con eventos reales hasta el día de la referencia. Un día tiene cobertura completa de todas las magnitudes (all_covered) solo si el feed en vivo existía y no hubo un hueco de más de 24 h entre consultas correctas que oculte sucesos de ese día (el feed solo mira 24 h atrás); m4_covered es verdadero por construcción antes del fin de la carga del catálogo (core.extraction con purpose = 'historical_load') y después sigue la misma regla. El tramo posterior a la última consulta solo cuenta como hueco si la última consulta correcta tiene más de 24 h.
 -- Familia: fenómeno. Vista 1 (control temporal). Sin objetivo: marca días con datos incompletos, no mide ningún defecto. Independiente de los filtros dash.*.
 WITH q AS (
     SELECT x.requested_at AS t
@@ -358,9 +358,12 @@ g AS (
     UNION ALL
     SELECT NULL::timestamptz, min(q.t) FROM q
     UNION ALL
-    SELECT max(q.t), now() + interval '24 hours' FROM q
+    -- After the last query: only a gap when the last query is more than 24 h old (and then it hides
+    -- the events from that query up to now). Otherwise the stretch up to now is the normal
+    -- "not ingested yet" lag, already declared by the fixed warning of the panel.
+    SELECT max(q.t), now() + interval '24 hours' FROM q HAVING now() - max(q.t) > interval '24 hours'
 ),
-big AS (
+big AS MATERIALIZED (  -- computed once: inlined, it would be re-run (a sort of the whole feed) for every day
     SELECT coalesce(g.a, timestamptz '2000-01-01 00:00:00+00') AS a, g.b
     FROM g
     WHERE g.a IS NULL OR g.b - g.a > interval '24 hours'

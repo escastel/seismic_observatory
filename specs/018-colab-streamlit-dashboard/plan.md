@@ -107,6 +107,7 @@ dashboard/                              # NUEVO: paquete compartido, sin servici
 ├── __main__.py                         # python -m dashboard snapshot generate|verify
 ├── engine.py                           # arranque del motor embebido, now() de referencia, rol, autocomprobación
 ├── queries.py                          # carga db/queries/dashboard.sql y ejecuta con parámetros
+├── schema.py                           # constantes compartidas: tablas, columnas, entradas del archivo, versión (añadido al implementar)
 ├── params.py                           # filtros acotados, transiciones del clic (funciones puras)
 ├── snapshot.py                         # generar, verificar, descargar, manifiesto
 ├── figures.py                          # plantilla visual, kpi(), bullet(), formato español (de la 017)
@@ -117,6 +118,8 @@ streamlit_app/                          # NUEVO: el panel (se despliega desde el
 ├── views.py                            # figuras de las tres vistas con clic y resalte
 ├── requirements.txt                    # compilado con pip-compile, Python 3.12
 └── .streamlit/config.toml              # sin detalle de errores en el cliente, sin telemetría
+
+.streamlit/config.toml                  # copia del anterior en la raíz: Streamlit solo lee la configuración del directorio de trabajo, que en el alojamiento es la raíz
 
 db/
 ├── queries/dashboard.sql               # CAMBIA: 5 consultas parametrizadas + 3 nuevas (22)
@@ -135,7 +138,9 @@ tests/
 │   ├── test_snapshot.py                # contenido, ausencia de sintéticos y de columnas prohibidas, verify
 │   ├── test_engine.py                  # arranque real como root y sin privilegios, autocomprobación
 │   ├── test_filters.py                 # listas cerradas, transiciones del clic y posiciones del control (funciones puras)
-│   └── test_app.py                     # AppTest: cambios de lista y deslizador, sin código ni trazas
+│   ├── test_app.py                     # AppTest: cambios de lista y deslizador, sin código ni trazas (imagen propia: Streamlit no cabe en la imagen `tests`)
+│   ├── run_app_tests.sh                # construye esa imagen (python:3.12-slim + streamlit_app/requirements.txt + pytest) y ejecuta test_app.py
+│   └── support.py                      # constructor de instantáneas pequeñas de prueba
 ├── db/
 │   ├── test_dashboard_queries.py       # CAMBIA: 22 nombres; parámetros, filtros y cobertura frente a recuentos independientes
 │   └── test_dashboard_snapshot_parity.py   # NUEVO: paridad con hora de referencia anterior a la real
@@ -143,7 +148,8 @@ tests/
 │   ├── check_dashboard.py              # CAMBIA: modo CHECK_ORIGIN=snapshot
 │   └── run_snapshot_mode.sh            # NUEVO: contenedor Linux limpio sin variables de la base
 ├── benchmark/dashboard_benchmark.py    # CAMBIA: las tres consultas nuevas y una combinación de parámetros
-├── requirements.in / requirements.txt  # CAMBIA: + pgserver, streamlit, plotly (fijados)
+├── __init__.py                         # NUEVO: hace que pytest use la raíz como base de importación y `tests/dashboard` no tape al paquete `dashboard`
+├── requirements.in / requirements.txt  # CAMBIA: + pgserver, plotly (fijados). Streamlit NO: choca con el starlette de la API; va en streamlit_app/requirements.txt
 └── Dockerfile                          # sin cambios previstos
 
 docs/

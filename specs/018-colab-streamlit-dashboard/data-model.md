@@ -84,7 +84,7 @@ Resultado de `phenomenon-coverage`: una fila por día UTC desde el primer día c
 | `m4_covered` | `true` si los eventos de M ≥ 4 de ese día están completos. Antes del fin de la carga del catálogo, `true` por construcción; después, depende de la regla del feed |
 | `all_covered` | `true` si los eventos de **todas las magnitudes** están completos: solo desde que existe el feed y con la regla del feed |
 
-**Regla del feed** (experimento E): un suceso a la hora `t` lo captura el feed (que mira 24 horas atrás) solo si hay una consulta correcta en `[t, t + 24 h]`. Un día D **no** tiene cobertura si hay un hueco `(a, b)` entre consultas correctas consecutivas del feed en vivo de más de 24 h con `a < D + 24 h` y `b − 24 h > D`, contando también el tramo anterior a la primera consulta y el posterior a la última (hasta la referencia + 24 h).
+**Regla del feed** (experimento E): un suceso a la hora `t` lo captura el feed (que mira 24 horas atrás) solo si hay una consulta correcta en `[t, t + 24 h]`. Un día D **no** tiene cobertura si hay un hueco `(a, b)` entre consultas correctas consecutivas del feed en vivo de más de 24 h con `a < D + 24 h` y `b − 24 h > D`, contando también el tramo anterior a la primera consulta y el posterior a la última, **este último solo si la última consulta correcta tiene más de 24 h respecto a la referencia** (si es reciente, lo que falta es el retardo normal de ingesta, ya declarado por el aviso fijo; corregido en la implementación: con la regla original el día en curso salía siempre sin cobertura).
 
 El panel usa `m4_covered` o `all_covered` según la magnitud mínima activa (mayor o igual a 4, o menor), y marca los días sin cobertura (R4).
 

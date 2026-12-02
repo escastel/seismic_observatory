@@ -54,6 +54,8 @@ def run(conn, queries, name, settings=None):
     if name not in queries:
         raise QueryError(f"La consulta {name} no existe.")
     if settings is not None:
+        # Accept both "min_mag" and "dash.min_mag" (what dashboard.params.to_settings returns).
+        settings = {key.removeprefix("dash."): value for key, value in settings.items()}
         unknown = sorted(set(settings) - set(SETTING_NAMES))
         if unknown:
             raise QueryError("Variables de sesión desconocidas: " + ", ".join(unknown))

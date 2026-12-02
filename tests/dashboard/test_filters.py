@@ -223,3 +223,28 @@ def test_to_settings_converts_offsets_to_utc_and_min_mag_4():
     assert out["dash.window_end"] == "2026-11-20T00:00:00+00:00"
     assert out["dash.min_mag"] == "4"
     assert out["dash.sel_start"] == "" and out["dash.mag_lo"] == ""
+
+
+def test_to_settings_keys_are_accepted_by_queries_run():
+    """to_settings returns dash.* keys; queries.run must take them as they are."""
+    from dashboard import queries
+    from dashboard.schema import SETTING_NAMES
+
+    keys = {key.removeprefix("dash.") for key in params.to_settings(State())}
+    assert keys == set(SETTING_NAMES)
+
+    class Conn:  # records what run would execute, no database needed
+        def transaction(self):
+            import contextlib
+
+            return contextlib.nullcontext()
+
+        def execute(self, sql, args=None):
+            raise RuntimeError("stop")
+
+    try:
+        queries.run(Conn(), {"q": "SELECT 1"}, "q", params.to_settings(State()))
+    except queries.QueryError as exc:  # an unknown-key error would be this type
+        raise AssertionError(str(exc))
+    except RuntimeError:
+        pass

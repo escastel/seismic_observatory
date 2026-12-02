@@ -20,3 +20,7 @@
 | Direcciones IPv4 | 0 |
 | `payload`, `raw_text`, `request_url`, `request_params`, `error_detail`, `password`, `token` | ninguna |
 | Nombre de la cuenta de administración | **no comprobado aquí**: no se escribe en ningún fichero; se repite con `CHECK_FORBIDDEN_WORDS` en T026 |
+
+## Regeneración (2026-12-02 22:35)
+
+Tras corregir `phenomenon-coverage` (el tramo posterior a la última consulta ya no cuenta siempre como hueco; ver [s10-s11](s10-s11-panel-local.md)) el `expected.json` anterior quedó obsoleto y se regeneró: `data/snapshots/20261202-2235/`, 850.023 B, hora de referencia 2026-12-02T22:35Z, `verify` correcto y **22 de 22** en el motor. Las cifras de arriba son las de la primera generación (22:01), igual de válidas para tamaño, tiempos y escaneo, que se repite en T026.

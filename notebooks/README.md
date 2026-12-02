@@ -109,3 +109,81 @@ En modo local, la misma orden sin `-f compose.remote-db.yaml`.
   **Edit > Clear All Outputs** antes de guardar.
 - Los datos que muestran los cuadernos son descriptivos. No son una predicción ni una evaluación de riesgo.
 - Los puntos de control `.ipynb_checkpoints/` se generan solos y no se versionan.
+
+## Ejecutar `02-dashboard.ipynb` en Colab
+
+[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/escastel/seismic_observatory/blob/main/notebooks/02-dashboard.ipynb)
+
+Enlace directo: <https://colab.research.google.com/github/escastel/seismic_observatory/blob/main/notebooks/02-dashboard.ipynb>
+
+- **No necesita credenciales ni acceso a la base.** Hace falta una cuenta de Google propia y conexión a Internet.
+- El cuaderno clona el repositorio en la etiqueta fija `dashboard-colab-1` (constante `REPO_REF` de la celda de configuración). Instala las dependencias de `dashboard/requirements-colab.txt`, descarga la **instantánea pública** y calcula las métricas sobre ella.
+- Las cifras son las de la hora de referencia de la instantánea, que el cuaderno muestra en cada vista; no son las de la base en vivo.
+- La primera ejecución tarda un minuto largo. Ejecuta todas las celdas en orden.
+- La etiqueta `dashboard-colab-1` la crea la autora al publicar. Si todavía no existe, la celda de clonado fallará; el estado de la comprobación en Colab está en [docs/evidence/018/README.md](../docs/evidence/018/README.md).
+
+## Ejecutar `02-dashboard.ipynb` contra la base
+
+Igual que en la sección «Cuadro de mando» de arriba: arranca el contenedor `jupyter` (modo local o remoto), entra con tu `JUPYTER_TOKEN` y abre `02-dashboard.ipynb`. Las consultas son las de `db/queries/dashboard.sql` y la conexión es de solo lectura.
+
+## Generar, verificar y refrescar la instantánea
+
+La instantánea es el archivo `dashboard-snapshot.tar.gz` con su manifiesto público (`dashboard-snapshot.manifest.json`). Es lo que lee Colab y el panel. El formato, las comprobaciones y la URL de descarga están en [contracts/snapshot-format.md](../specs/018-colab-streamlit-dashboard/contracts/snapshot-format.md).
+
+En los comandos, el modo remoto lleva `-f compose.remote-db.yaml`; en local, quítalo. En Git Bash, `MSYS_NO_PATHCONV=1` evita que las rutas de contenedor se conviertan en rutas de Windows.
+
+**1. Generar.** Usa el rol `observatory_reader` en una transacción de solo lectura; no escribe en la base. Deja el resultado en `/tmp/snapshots/AAAAMMDD-HHMM/` dentro del contenedor y ya lo comprueba con `verify`:
+
+```bash
+MSYS_NO_PATHCONV=1 docker compose -f compose.yaml -f compose.remote-db.yaml --profile notebook \
+    exec -T -w /opt/observatory jupyter python -m dashboard snapshot generate
+```
+
+**2. Copiar a `data/snapshots/`** (ignorado por Git):
+
+```bash
+MSYS_NO_PATHCONV=1 docker cp seismic_observatory-jupyter-1:/tmp/snapshots/AAAAMMDD-HHMM/. data/snapshots/AAAAMMDD-HHMM/
+```
+
+**3. Verificar** el archivo generado (pasos 1 a 6 de la tabla del contrato; sin motor, y no muestra cifras si falla):
+
+```bash
+MSYS_NO_PATHCONV=1 docker compose -f compose.yaml -f compose.remote-db.yaml --profile notebook \
+    exec -T -w /opt/observatory jupyter python -m dashboard snapshot verify \
+    /tmp/snapshots/AAAAMMDD-HHMM/dashboard-snapshot.tar.gz
+```
+
+**4. Publicar.** Es una acción hacia el exterior: la hace la autora, o se hace con su confirmación expresa cada vez. Se publica en el release `snapshot-latest` del repositorio público. La primera vez se crea como **pre-release** para que no sea «el último release» del proyecto:
+
+```bash
+gh release create snapshot-latest --prerelease    # solo la primera vez
+gh release upload snapshot-latest data/snapshots/AAAAMMDD-HHMM/dashboard-snapshot.tar.gz \
+    data/snapshots/AAAAMMDD-HHMM/dashboard-snapshot.manifest.json --clobber
+```
+
+Además se sube una copia con fecha, `dashboard-snapshot-AAAAMMDD.tar.gz`, que se conserva para reproducir evidencias (renómbrala antes de subirla). Los recursos se descargan sin credenciales desde `https://github.com/escastel/seismic_observatory/releases/download/snapshot-latest/<recurso>`.
+
+**Refresco.** Es manual; no se automatiza. Se generan, se verifican y se publican de nuevo los dos recursos. El panel detecta la instantánea nueva en 15 minutos como máximo y recarga; Colab la usa en su siguiente ejecución. La hora de referencia se muestra siempre, y con más de 7 días el panel muestra un aviso de que los datos no son recientes.
+
+## Panel de la instantánea en local
+
+El panel (`streamlit_app/app.py`) es de solo lectura: no pide credenciales ni usa variables de la base. Se ejecuta con Python 3.12 y las dependencias de `streamlit_app/requirements.txt` y `dashboard/requirements-colab.txt`.
+
+Para leer una instantánea local en lugar de la publicada, apunta `DASHBOARD_SNAPSHOT_BASE_URL` a la carpeta con `file://` y barras normales (la carpeta debe contener `dashboard-snapshot.tar.gz` y `dashboard-snapshot.manifest.json`):
+
+```bash
+DASHBOARD_SNAPSHOT_BASE_URL="file:///C:/ruta/a/seismic_observatory/data/snapshots/AAAAMMDD-HHMM/" \
+    streamlit run streamlit_app/app.py
+```
+
+Sin esa variable, el panel descarga la instantánea del release. Las pruebas del panel se hacen en un contenedor Linux, sin red, con la instantánea construida en memoria:
+
+```bash
+bash tests/dashboard/run_app_tests.sh
+```
+
+El script construye la imagen `observatory-panel-tests:clean` con las versiones fijadas del panel y sale con 0 solo si todas las pruebas pasan. Requiere Docker en marcha.
+
+## Quién publica y despliega
+
+La publicación del release `snapshot-latest`, la creación de la etiqueta `dashboard-colab-1` y los despliegues (panel en Streamlit Cloud, Colab con la etiqueta) los hace la autora, o se hacen con su confirmación expresa cada vez. Este README describe los pasos; no los ejecuta nadie por su cuenta.

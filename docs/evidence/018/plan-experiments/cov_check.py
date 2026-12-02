@@ -10,7 +10,7 @@ load_end=max([ts(r["window_end"]) for r in ext if r["purpose"]=="historical_load
 ev=list(csv.DictReader(open(f"{SNAP}/event_current.csv",encoding="utf-8")))
 first=min(ts(r["event_time"]) for r in ev).astimezone(dt.timezone.utc).date()
 refday=ref.astimezone(dt.timezone.utc).date()
-gaps=[(dt.datetime(2000,1,1,tzinfo=dt.timezone.utc),q[0])]+[(a,b) for a,b in zip(q,q[1:]) if b-a>dt.timedelta(hours=24)]+[(q[-1],ref+dt.timedelta(hours=24))]
+gaps=[(dt.datetime(2000,1,1,tzinfo=dt.timezone.utc),q[0])]+[(a,b) for a,b in zip(q,q[1:]) if b-a>dt.timedelta(hours=24)]+([(q[-1],ref+dt.timedelta(hours=24))] if ref-q[-1]>dt.timedelta(hours=24) else [])
 gaps=[g for g in gaps if g[1]-g[0]>dt.timedelta(hours=24) or g[0].year==2000]
 exp=[]
 d=first

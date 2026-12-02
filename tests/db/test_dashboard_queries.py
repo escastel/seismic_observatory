@@ -1593,3 +1593,20 @@ def test_filter_countries_orders_by_events_and_leaves_out_unassigned_and_synthet
     # Independent of the dash.* filters.
     set_dash(ctx.conn, {"country": c5, "min_mag": 6.0, "window_hours": 168, "sel": (ctx.hour - HOUR, ctx.hour)})
     assert rows_of(ctx.conn, "filter-countries") == rows
+
+
+def test_coverage_counts_the_current_day_when_the_feed_is_alive(ctx: Ctx) -> None:
+    """The stretch after the last query is not a gap while that query is recent (just "not ingested yet")."""
+    build_coverage_data(ctx, load_end=None)
+    today = rows_of(ctx.conn, "phenomenon-coverage")[-1]
+    assert today["day"] == ctx.day.astimezone(UTC).date()
+    assert today["all_covered"] is True and today["m4_covered"] is True
+
+
+def test_coverage_marks_the_days_after_a_feed_that_stopped_more_than_24_hours_ago(ctx: Ctx) -> None:
+    add_event(ctx.conn, "cov-stop", ctx.day - 3 * DAY + HOUR)
+    for moment in (ctx.day - 3 * DAY + 2 * HOUR, ctx.day - 3 * DAY + 14 * HOUR, ctx.day - 2 * DAY + 2 * HOUR):
+        add_extraction(ctx.conn, moment)  # the last correct query is more than 24 h before now
+    rows = rows_of(ctx.conn, "phenomenon-coverage")
+    # day - 3 d is fully before the last query; from day - 2 d on, what happened is hidden.
+    assert [r["all_covered"] for r in rows] == [True, False, False, False]

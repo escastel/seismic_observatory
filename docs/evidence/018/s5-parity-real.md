@@ -8,3 +8,5 @@ La instantánea de [s3-snapshot-generation.md](s3-snapshot-generation.md) se car
 
 - **Esperado**: las 22 consultas a la hora de referencia coinciden con `expected.json` (resultados de la base completa).
 - **Observado**: **22 de 22 idénticas** (`selfcheck`). Carga y arranque 3,6 s; las 22 consultas 0,3 s.
+
+**Regeneración 22:35** (tras la corrección de la cobertura): `selfcheck` **22 de 22** sobre `20261202-2235`, arranque y carga 4,4 s, consultas 0,3 s.

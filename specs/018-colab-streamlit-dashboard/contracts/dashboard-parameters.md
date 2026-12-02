@@ -17,6 +17,8 @@ Se leen con `nullif(current_setting('dash.<nombre>', true), '')`: `true` evita e
 
 **Final por omisión** (sin `dash.window_end`): con `window_hours = 24`, el inicio de la hora en curso (como la 017); con 168 o 720, el inicio del día UTC en curso, de modo que las ventanas largas son de días enteros.
 
+`dashboard.queries.run(conn, queries, name, settings)` acepta las claves con o sin el prefijo `dash.` (`dashboard.params.to_settings` las devuelve con él), solo las ocho de la tabla, y las deja vacías al terminar la consulta para no filtrarlas a la siguiente cuando el llamante mantiene una transacción abierta.
+
 Un valor que no se pueda convertir al tipo (`'abc'::double precision`) hace fallar la consulta con un error: es el comportamiento deseado, no hay valor por omisión silencioso.
 
 ## Patrón común de lectura (normativo)
