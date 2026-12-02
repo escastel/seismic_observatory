@@ -83,10 +83,12 @@ Git ignora; crea esa carpeta si no existe:
 
 ```bash
 docker compose -f compose.yaml -f compose.remote-db.yaml --profile notebook \
-    exec -T jupyter jupyter nbconvert --to html --execute --stdout \
+    exec -T jupyter jupyter nbconvert --to html --execute --no-input --stdout \
     --HTMLExporter.mathjax_url= --HTMLExporter.require_js_url= 02-dashboard.ipynb \
     > data/exports/02-dashboard-<AAAAMMDD-HHMM>.html
 ```
+
+`--no-input` oculta el código en el HTML: el cuadro de mando enseña las figuras y los textos, no su fuente.
 
 En Git Bash (Windows), antepón `MSYS_NO_PATHCONV=1` a las órdenes que pasen rutas de contenedor, por
 ejemplo `MSYS_NO_PATHCONV=1 docker compose ...`, para que no se conviertan en rutas de Windows.

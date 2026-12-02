@@ -58,8 +58,11 @@ Sale con 0 solo si: tipos de traza permitidos; ≤ 4 KPI y ≤ 3 gráficos por e
 
 ```text
 docker compose -f compose.yaml -f compose.remote-db.yaml --profile notebook \
-    exec -T jupyter jupyter nbconvert --to html --execute --stdout \n    --HTMLExporter.mathjax_url= --HTMLExporter.require_js_url= 02-dashboard.ipynb \
+    exec -T jupyter jupyter nbconvert --to html --execute --no-input --stdout \
+    --HTMLExporter.mathjax_url= --HTMLExporter.require_js_url= 02-dashboard.ipynb \
     > data/exports/02-dashboard-<AAAAMMDD-HHMM>.html
 ```
+
+`--no-input` oculta el código: un cuadro de mando no enseña su fuente. Las dos opciones de `HTMLExporter` vacían los scripts de CDN que añade la plantilla de `nbconvert`.
 
 El cuaderno se versiona sin salidas (`jupyter nbconvert --clear-output --inplace 02-dashboard.ipynb` antes de cada commit); la exportación no se versiona (research R2).
