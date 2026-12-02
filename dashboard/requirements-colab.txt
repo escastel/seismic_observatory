@@ -1,0 +1,5 @@
+# Pinned dependencies of the snapshot mode on Google Colab (spec 018).
+# pandas and numpy are NOT listed on purpose: Colab already provides them.
+pgserver==0.1.4
+psycopg[binary]==3.2.3
+plotly==7.1.0

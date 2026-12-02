@@ -339,6 +339,9 @@ services:
       # Named SQL queries read by the dashboard notebook (spec 017): one
       # definition shared with the tests and, later, with Metabase. Read only.
       - ./db/queries:/queries:ro
+      # Shared dashboard package (spec 018): used to generate the data snapshot
+      # from this container with the read-only role. Read only.
+      - ./dashboard:/opt/observatory/dashboard:ro
     healthcheck:
       test:
         - CMD

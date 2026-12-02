@@ -79,6 +79,8 @@ ngrok.yaml
 # data/ itself is kept (empty) so compose can mount it on a clean clone.
 data/*
 !data/.gitkeep
+# Public data snapshots for the dashboard (spec 018): generated, published as a release, never committed
+data/snapshots/
 db/seeds/*.jsonl
 *.dump
 *.sql.gz

@@ -135,7 +135,9 @@ de los documentos.
 
 Componentes permitidos: Python con `aiokafka` para productor y consumidor, GeoPandas/Shapely para
 la integración espacial, Apache Kafka, PostgreSQL, FastAPI, Docker Compose, Angular con Leaflet
-partiendo del frontend entregado, Netlify para publicar la SPA y ngrok para el túnel HTTPS.
+partiendo del frontend entregado, Netlify para publicar la SPA y ngrok para el túnel HTTPS, un
+panel interactivo de solo lectura (Streamlit) sobre una instantánea pública de datos, y Google Colab
+como superficie de ejecución de cuadernos de solo lectura.
 
 - ngrok se ejecuta como agente en el equipo o como contenedor adicional opcional de la misma red
   de Compose; no forma parte de los cinco servicios obligatorios y MUST NOT ejecutarse dentro
@@ -157,6 +159,12 @@ partiendo del frontend entregado, Netlify para publicar la SPA y ngrok para el t
   componente: productor, Kafka, consumidor y API siguen ejecutándose en el equipo local. Su coste
   MUST documentarse según el principio IX, distinguiendo medido de supuesto. Las ventanas se
   calculan con Python y SQL.
+- **Segunda excepción acotada** (enmienda 2.3.0) al mismo límite: un servicio gestionado gratuito
+  puede alojar **únicamente** el panel interactivo de solo lectura (Streamlit), **sin
+  credenciales**, **sin conexión a ninguna base, broker ni API**, **sin más datos que la
+  instantánea pública** (sin eventos sintéticos ni de reproducción, principio VI) y **sin entrada
+  libre**. Los principios I y VI quedan intactos: la base, el broker y el Jupyter propio no se
+  publican nunca, y solo la API sale por el túnel público.
 - El panel consulta la API propia cada 60 segundos y nunca USGS; el productor consulta USGS por
   su cuenta cada 60 segundos aproximadamente.
 - Una biblioteca nueva solo se añade si resuelve un requisito del enunciado y queda fijada.
@@ -217,4 +225,4 @@ límite; MINOR al añadir un principio, sección o requisito material; PATCH par
 cambio de significado. Cada plan MUST incluir una comprobación de cumplimiento constitucional
 antes del diseño y otra después, y cualquier excepción MUST quedar justificada por escrito.
 
-**Version**: 2.2.0 | **Ratified**: 2026-11-09 | **Last Amended**: 2026-11-28
+**Version**: 2.3.0 | **Ratified**: 2026-11-09 | **Last Amended**: 2026-12-02

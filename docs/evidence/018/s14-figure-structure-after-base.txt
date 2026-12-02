@@ -1,0 +1,27 @@
+== cell 5 tags=['view-1']
+  traces: [('indicator', None, None, 'number'), ('indicator', 'bullet', None, 'number+gauge'), ('indicator', None, None, 'number'), ('indicator', None, None, 'number'), ('bar', None, None, None), ('bar', None, 'h', None), ('bar', None, None, None)]
+  annotations: ['Distribución de magnitudes', "Eventos de magnitud ≥ #<br><span style='font-size:#px;color:##b#c'>marca: media de # (# al día)<br># veces la media</span>", 'Eventos por país', 'Eventos por ventana horaria (UTC)', 'Sin magnitud: #']
+  xaxis: title='' type=category autorange=None
+  xaxis2: title='' type=None autorange=None
+  xaxis3: title='' type=category autorange=None
+  yaxis: title='' type=None autorange=None
+  yaxis2: title='' type=None autorange=reversed
+  yaxis3: title='' type=None autorange=None
+  layout keys: ['annotations', 'bargap', 'font', 'height', 'margin', 'paper_bgcolor', 'plot_bgcolor', 'separators', 'showlegend', 'template', 'xaxis', 'xaxis2', 'xaxis3', 'yaxis', 'yaxis2', 'yaxis3']
+  barmode: None showlegend: False
+== cell 7 tags=['view-2']
+  traces: [('indicator', None, None, 'number'), ('indicator', None, None, 'number'), ('indicator', None, None, 'number'), ('indicator', None, None, 'number'), ('bar', None, None, None), ('indicator', 'bullet', None, 'number+gauge'), ('indicator', 'bullet', None, 'number+gauge'), ('indicator', 'bullet', None, 'number+gauge')]
+  annotations: ['Consultas registradas por hora (UTC); la marca negra es lo esperado', "Mediana del retardo<br><span style='font-size:#px;color:##b#c'>cumple · objetivo < # min · # eventos</span>", "Reintentos medios<br><span style='font-size:#px;color:##b#c'>cumple · objetivo ≤ # · # consultas</span>", "p# de la duración<br><span style='font-size:#px;color:##b#c'>cumple · objetivo < # ms · # consultas</span>"]
+  xaxis: title='' type=category autorange=None
+  yaxis: title='' type=None autorange=None
+  layout keys: ['annotations', 'bargap', 'font', 'height', 'margin', 'paper_bgcolor', 'plot_bgcolor', 'separators', 'shapes', 'showlegend', 'template', 'xaxis', 'yaxis']
+  barmode: None showlegend: False
+== cell 9 tags=['view-3']
+  traces: [('indicator', None, None, 'number'), ('indicator', None, None, 'number'), ('indicator', None, None, 'number'), ('indicator', None, None, 'number'), ('bar', None, None, None), ('bar', None, None, None), ('bar', None, None, None)]
+  annotations: ['Profundidad = # km por banda de magnitud (histórico)', 'Tipos de magnitud: reciente frente a línea base']
+  xaxis: title='' type=category autorange=None
+  xaxis2: title='' type=category autorange=None
+  yaxis: title='' type=None autorange=None
+  yaxis2: title='' type=None autorange=None
+  layout keys: ['annotations', 'bargap', 'barmode', 'font', 'height', 'legend', 'margin', 'paper_bgcolor', 'plot_bgcolor', 'separators', 'showlegend', 'template', 'xaxis', 'xaxis2', 'yaxis', 'yaxis2']
+  barmode: group showlegend: True
