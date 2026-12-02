@@ -1,0 +1,25 @@
+# Evidencia de la spec 017: cuadro de mando
+
+Resultado de los escenarios Q1–Q19 de [quickstart.md](../../../specs/017-notebook-dashboard/quickstart.md), ejecutados con el sistema real. Cada enlace lleva al fichero con el esperado, el observado y la salida. Los ficheros [dashboard-benchmark.md](dashboard-benchmark.md) y [dashboard-benchmark.json](dashboard-benchmark.json) los genera `tests/benchmark/dashboard_benchmark.py`.
+
+| Id | Qué se comprueba | Esperado | Observado | Resultado | Evidencia |
+|----|------------------|----------|-----------|-----------|-----------|
+| Q1 | Dependencia nueva fijada y montaje de solo lectura | `plotly` 7.1.0 fijado sin rangos; `jupyter` sano; `/queries` de solo lectura | plotly 7.1.0 y narwhals 2.30.0 añadidos sin cambiar otras versiones; `jupyter` sano; escritura en `/queries` rechazada | Superada | [q1-dependency.md](q1-dependency.md) |
+| Q2 | Contrato del fichero de consultas e invariantes | Todas las pruebas en verde | 76 pruebas superadas (72 del cuadro de mando y 4 de índices) | Superada | [q2-invariants.md](q2-invariants.md) |
+| Q3 | Cada consulta se ejecuta con el rol de solo lectura en la nube | Todas responden; las de una fila devuelven una | Las 19 responden sin error de permisos, en solo lectura, con el túnel incluido | Superada | [q3-queries-cloud.md](q3-queries-cloud.md) |
+| Q4 | El cuaderno se ejecuta de principio a fin contra la nube | Código 0; menos de 60 s | Código 0 en 17 s | Superada | [q4-q6-notebook.md](q4-q6-notebook.md) |
+| Q5 | Forma, recuento de figuras y ausencia de secretos | Código 0; ≤ 4 KPI y ≤ 3 gráficos por vista | Código 0; cada vista con 4 KPI y 2–3 gráficos | Superada | [q4-q6-notebook.md](q4-q6-notebook.md) |
+| Q6 | Exportación HTML sin scripts externos | Fichero en `data/exports/`, sin scripts externos, tres vistas | Exportado (5.258.761 bytes) sin scripts externos; faltan la revisión visual sin red | Pendiente: la usuaria debe abrir el HTML con la red desactivada | [q4-q6-notebook.md](q4-q6-notebook.md) |
+| Q7 | Vista 1 frente a recuentos independientes | Coinciden exactamente; repartos suman el total | 267 eventos, 43 de M ≥ 4 y 94 sin país, como en `count(*)` | Superada | [q7-q8-phenomenon.md](q7-q8-phenomenon.md) |
+| Q8 | Comparación con 2025 | M ≥ 4 en ambos periodos; 365 días; `ratio_display` numérico o `ND` | 43 frente a 18.302 en 365 días; ratio 0,86 | Superada | [q7-q8-phenomenon.md](q7-q8-phenomenon.md) |
+| Q9 | Estados de la tubería con el stack sano | Cada `meets` coincide con sus datos | Frescura cumple (40 s); ciclos no cumplen (7,05 %), correcto con menos de 24 h de productor | Superada | [q9-q10-pipeline.md](q9-q10-pipeline.md) |
+| Q10 | La frescura cambia de estado | No cumple al parar el productor; cumple de nuevo al arrancarlo | 40 s, luego 272 s (no cumple, alerta), luego 48 s (cumple) | Superada | [q9-q10-pipeline.md](q9-q10-pipeline.md) |
+| Q11 | Vista 3 con filtros equivalentes | M ≥ 4 en ambos periodos; banda < 2,5 muy inferior; sin color de estado | Banda < 2,5 con 0,00 % a 10 km frente a 45,11 % en M ≥ 4; sin color de estado | Superada | [q11-source.md](q11-source.md) |
+| Q12 | El cuaderno de la 016 sigue funcionando | Código 0 y sin celdas con error | Código 0, sin errores, en 12 s | Superada | [q12-q14-baseline.md](q12-q14-baseline.md), [q12-q15-no-regression.md](q12-q15-no-regression.md) |
+| Q13 | Suite completa | Cero fallos nuevos respecto a `main` | 991 pruebas superadas, 0 fallos | Superada | [q13-full-suite.md](q13-full-suite.md) |
+| Q14 | Configuración efectiva y exposición | Sin cambios salvo el volumen `/queries` de solo lectura | Todas las comprobaciones de `check_exposure.sh` superadas; configuración idéntica a la de antes | Superada | [q12-q15-no-regression.md](q12-q15-no-regression.md), [q14-exposure-after.md](q14-exposure-after.md) |
+| Q15 | El cuadro de mando no escribe | Todas las consultas en `READ ONLY` con el rol de lectura | Las 19 en `READ ONLY`; escritura rechazada | Superada | [q12-q15-no-regression.md](q12-q15-no-regression.md) |
+| Q16 | Coste medido en 10k, 100k y 1M eventos | Informe con plan y tiempo por consulta | Banco ejecutado con código 0 en 103 s | Superada | [q16-q18-indexes.md](q16-q18-indexes.md), [dashboard-benchmark.md](dashboard-benchmark.md) |
+| Q17 | Coste con el volumen real de la nube | Tiempo y plan por consulta | Con el SQL definitivo, ninguna consulta pasa de 24 ms de servidor sin el índice nuevo; con él, las de la vista 2 bajan a 0,0–1,1 ms | Superada | [q17-cloud-plans.md](q17-cloud-plans.md) |
+| Q18 | Índices justificados | Decisión por candidato con medición antes y después | Se conserva el índice de `extraction` (×506 en `pipeline-cycles`); se descartan los de `event_current` y `quarantine`; aplicado a pruebas y a la nube con confirmación | Superada | [q16-q18-indexes.md](q16-q18-indexes.md) |
+| Q19 | Sin secretos en lo versionado | Cero contraseñas, tokens, direcciones ni cuentas | Cero coincidencias tras corregir seis ficheros que citaban la cuenta de administración | Superada | [q19-public-repo.md](q19-public-repo.md) |

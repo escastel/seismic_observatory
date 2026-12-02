@@ -6,3 +6,5 @@ jupyterlab==4.6.6
 psycopg[binary]==3.2.3
 pandas==3.1.1
 matplotlib==3.11.2
+# Indicators and bullet graphs for the dashboard (spec 017, research R1).
+plotly==7.1.0

@@ -1,4 +1,4 @@
-"""Secondary indexes kept by the measurement (db/sql/060_indexes.sql, FR-026)."""
+"""Secondary indexes kept by the measurement (db/sql/060_indexes.sql, FR-026; 062_dashboard_indexes.sql, spec 017)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,10 @@ def secondary_indexes(conn: psycopg.Connection, schema: str) -> set[str]:
 
 
 def test_core_has_the_measured_indexes(owner_conn: psycopg.Connection) -> None:
-    assert secondary_indexes(owner_conn, "core") == EVENT_INDEXES | {"extraction_last_ok_feed_idx"}
+    assert secondary_indexes(owner_conn, "core") == EVENT_INDEXES | {
+        "extraction_last_ok_feed_idx",
+        "extraction_source_purpose_requested_at_idx",
+    }
 
 
 def test_replay_has_the_same_event_indexes(owner_conn: psycopg.Connection) -> None:
@@ -40,3 +43,13 @@ def test_last_ingestion_uses_the_partial_index(owner_conn: psycopg.Connection) -
         " WHERE source = 'usgs_feed' AND outcome IN ('ok', 'not_modified')"
     ).fetchall()
     assert any("extraction_last_ok_feed_idx" in line for (line,) in plan)
+
+
+def test_dashboard_window_queries_use_the_extraction_index(owner_conn: psycopg.Connection) -> None:
+    owner_conn.execute("SET enable_seqscan = off")
+    plan = owner_conn.execute(
+        "EXPLAIN SELECT count(*) FROM core.extraction"
+        " WHERE source = 'usgs_feed' AND purpose = 'live'"
+        " AND requested_at >= now() - interval '1 day' AND requested_at < now()"
+    ).fetchall()
+    assert any("extraction_source_purpose_requested_at_idx" in line for (line,) in plan)
