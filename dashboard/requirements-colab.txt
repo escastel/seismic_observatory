@@ -1,5 +1,7 @@
 # Pinned dependencies of the snapshot mode on Google Colab (spec 018).
 # pandas and numpy are NOT listed on purpose: Colab already provides them.
-pgserver==0.1.4
+# pgserver has no wheels for Python 3.13+ (Colab runs 3.13): there the engine starts it in a helper 3.12
+# interpreter (dashboard/engine.py, uv), so it is not installed in the notebook's own environment.
+pgserver==0.1.4; python_version < "3.13"
 psycopg[binary]==3.2.3
 plotly==7.1.0

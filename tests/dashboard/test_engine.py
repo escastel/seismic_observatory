@@ -83,18 +83,29 @@ def test_selfcheck_fails_with_altered_expected(good, tmp_path):
 
 # --- Python version check --------------------------------------------------------------------
 
-@pytest.mark.parametrize("version", [(3, 13), (3, 9)])
-def test_python_version_outside_range_is_rejected(version):
+@pytest.mark.parametrize("version", [(3, 9), (2, 7)])
+def test_python_version_below_the_minimum_is_rejected(version):
     with pytest.raises(engine.EngineError) as info:
         engine.check_python(version)
     message = str(info.value)
-    assert "3.10 a 3.12" in message
+    assert "3.10 o superior" in message
     assert f"{version[0]}.{version[1]}" in message
 
 
-@pytest.mark.parametrize("version", [(3, 10), (3, 11), (3, 12)])
-def test_python_version_in_range_is_accepted(version):
+@pytest.mark.parametrize("version", [(3, 10), (3, 11), (3, 12), (3, 13), (3, 14)])
+def test_python_version_from_the_minimum_is_accepted(version):
     engine.check_python(version)
+
+
+@pytest.mark.parametrize("version, helper", [((3, 10), False), ((3, 12), False), ((3, 13), True), ((3, 14), True)])
+def test_newer_pythons_use_the_helper_interpreter(version, helper):
+    """pgserver has no wheels for 3.13+ (Colab): the server then runs in a helper 3.12."""
+    assert engine.uses_helper_python(version) is helper
+
+
+def test_helper_requirements_are_pinned():
+    assert all("==" in requirement for requirement in engine.HELPER_REQUIREMENTS)
+    assert engine.HELPER_REQUIREMENTS[0].startswith("pgserver==")
 
 
 # --- read-only connections and the reference clock -------------------------------------------

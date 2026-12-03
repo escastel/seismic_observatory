@@ -11,6 +11,9 @@ pgserver is imported lazily: the jupyter image (snapshot generation) does not ne
 import datetime as dt
 import io
 import json
+import os
+import shutil
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -31,7 +34,11 @@ from dashboard.schema import (
 )
 
 PYTHON_MIN = (3, 10)
-PYTHON_MAX = (3, 12)
+IN_PROCESS_MAX = (3, 12)  # pgserver ships wheels for CPython 3.9 to 3.12 only
+HELPER_PYTHON = "3.12"
+# What the helper interpreter needs: pgserver and its dependencies, pinned like the rest.
+HELPER_REQUIREMENTS = ("pgserver==0.1.4", "fasteners==0.20", "platformdirs==4.14.9", "psutil==7.2.2")
+HELPER_TIMEOUT_SECONDS = 600
 READER_ROLE = "dash_reader"
 RELATIVE_TOLERANCE = 1e-6
 
@@ -45,21 +52,101 @@ class EngineError(RuntimeError):
 
 
 def check_python(version=None):
-    """The embedded server only ships wheels for Python 3.10 to 3.12."""
+    """Python 3.10 or newer. From 3.13 the embedded server runs in a helper 3.12 interpreter."""
     major, minor = (version or sys.version_info[:2])[:2]
-    if not PYTHON_MIN <= (major, minor) <= PYTHON_MAX:
+    if (major, minor) < PYTHON_MIN:
         raise EngineError(
-            f"Este panel necesita Python {PYTHON_MIN[0]}.{PYTHON_MIN[1]} a {PYTHON_MAX[0]}.{PYTHON_MAX[1]} "
+            f"Este panel necesita Python {PYTHON_MIN[0]}.{PYTHON_MIN[1]} o superior "
             f"y se está ejecutando con {major}.{minor}."
         )
+
+
+def uses_helper_python(version=None):
+    """True when the running Python is newer than the ones pgserver supports (Colab runs 3.13)."""
+    return tuple((version or sys.version_info[:2])[:2]) > IN_PROCESS_MAX
+
+
+class _HelperServer:
+    """The embedded server running in a helper interpreter; closing its stdin stops it."""
+
+    def __init__(self, process, venv):
+        self._process = process
+        self._venv = venv
+
+    def cleanup(self):
+        try:
+            if self._process.stdin and not self._process.stdin.closed:
+                self._process.stdin.close()
+            self._process.wait(timeout=30)
+        except Exception:  # noqa: BLE001 - best effort, then force it
+            self._process.kill()
+        self._venv.cleanup()
+
+
+_HELPER_CODE = chr(10).join([
+    "import sys, warnings",
+    "warnings.filterwarnings('ignore')",
+    "import pgserver",
+    "server = pgserver.get_server(sys.argv[1], cleanup_mode='stop')",
+    "print(server.get_uri(), flush=True)",
+    "sys.stdin.read()",  # blocks until the parent closes the pipe or dies: then the server stops
+])
+
+
+def _helper_error(detail=""):
+    return EngineError(
+        f"No se pudo preparar el intérprete auxiliar de Python {HELPER_PYTHON} que necesita este entorno "
+        "(¿hay conexión a Internet?)" + (f": {detail}" if detail else "")
+    )
+
+
+def _uv_command():
+    """The uv launcher, installing it with pip when it is not there (Colab)."""
+    found = shutil.which("uv")
+    if found:
+        return [found]
+    try:
+        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "uv"], check=True,
+                       capture_output=True, timeout=HELPER_TIMEOUT_SECONDS)
+    except (subprocess.SubprocessError, OSError) as exc:
+        raise _helper_error("no se pudo instalar uv") from exc
+    return [shutil.which("uv")] if shutil.which("uv") else [sys.executable, "-m", "uv"]
+
+
+def _start_helper_server(data_dir):
+    """Run pgserver in a helper CPython 3.12 (made with uv) and connect to it over its local socket."""
+    uv = _uv_command()
+    venv = tempfile.TemporaryDirectory(prefix="dashboard-pg-venv-")
+    try:
+        python = Path(venv.name) / ("Scripts" if os.name == "nt" else "bin") / ("python.exe" if os.name == "nt" else "python")
+        for command in (uv + ["venv", "--python", HELPER_PYTHON, venv.name],
+                        uv + ["pip", "install", "--python", str(python), "--quiet", *HELPER_REQUIREMENTS]):
+            result = subprocess.run(command, capture_output=True, text=True, timeout=HELPER_TIMEOUT_SECONDS)
+            if result.returncode != 0:
+                raise _helper_error()
+        process = subprocess.Popen([str(python), "-c", _HELPER_CODE, str(data_dir)], stdin=subprocess.PIPE,
+                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        uri = process.stdout.readline().strip()
+        if not uri:
+            process.kill()
+            raise _helper_error("el servidor no arrancó")
+    except (subprocess.SubprocessError, OSError) as exc:
+        venv.cleanup()
+        raise _helper_error() from exc
+    except EngineError:
+        venv.cleanup()
+        raise
+    return _HelperServer(process, venv), uri
 
 
 def _start_server(data_dir):
     """Start the embedded server and return (handle, connection URI).
 
-    The ONLY place that knows how the server is started: plan B (the system PostgreSQL from apt)
-    replaces this function and nothing else.
+    The ONLY place that knows how the server is started. In process when pgserver supports the
+    running Python; in a helper 3.12 interpreter otherwise (plan B for Colab, which runs 3.13).
     """
+    if uses_helper_python():
+        return _start_helper_server(data_dir)
     with warnings.catch_warnings():
         # platformdirs warns when XDG_RUNTIME_DIR is unset (containers, Colab): harmless noise for a reader.
         warnings.filterwarnings("ignore", module="platformdirs")
