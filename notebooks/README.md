@@ -117,10 +117,10 @@ En modo local, la misma orden sin `-f compose.remote-db.yaml`.
 Enlace directo: <https://colab.research.google.com/github/escastel/seismic_observatory/blob/main/notebooks/02-dashboard.ipynb>
 
 - **No necesita credenciales ni acceso a la base.** Hace falta una cuenta de Google propia y conexión a Internet.
-- El cuaderno clona el repositorio en la etiqueta fija `dashboard-colab-1` (constante `REPO_REF` de la celda de configuración). Instala las dependencias de `dashboard/requirements-colab.txt`, descarga la **instantánea pública** y calcula las métricas sobre ella.
+- El cuaderno clona el repositorio en la etiqueta fija `dashboard-colab-2` (constante `REPO_REF` de la celda de configuración). Instala las dependencias de `dashboard/requirements-colab.txt`, descarga la **instantánea pública** y calcula las métricas sobre ella.
 - Las cifras son las de la hora de referencia de la instantánea, que el cuaderno muestra en cada vista; no son las de la base en vivo.
 - La primera ejecución tarda un minuto largo. Ejecuta todas las celdas en orden.
-- La etiqueta `dashboard-colab-1` la crea la autora al publicar. Si todavía no existe, la celda de clonado fallará; el estado de la comprobación en Colab está en [docs/evidence/018/README.md](../docs/evidence/018/README.md).
+- La etiqueta `dashboard-colab-2` la crea la autora al publicar. Si todavía no existe, la celda de clonado fallará; el estado de la comprobación en Colab está en [docs/evidence/018/README.md](../docs/evidence/018/README.md).
 
 ## Ejecutar `02-dashboard.ipynb` contra la base
 
@@ -186,4 +186,4 @@ El script construye la imagen `observatory-panel-tests:clean` con las versiones 
 
 ## Quién publica y despliega
 
-La publicación del release `snapshot-latest`, la creación de la etiqueta `dashboard-colab-1` y los despliegues (panel en Streamlit Cloud, Colab con la etiqueta) los hace la autora, o se hacen con su confirmación expresa cada vez. Este README describe los pasos; no los ejecuta nadie por su cuenta.
+La publicación del release `snapshot-latest`, la creación de la etiqueta `dashboard-colab-2` y los despliegues (panel en Streamlit Cloud, Colab con la etiqueta) los hace la autora, o se hacen con su confirmación expresa cada vez. Este README describe los pasos; no los ejecuta nadie por su cuenta.

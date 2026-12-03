@@ -16,7 +16,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-IMAGE="observatory-notebook-snapshot:clean"
+PY="${NOTEBOOK_PYTHON:-3.12}"   # 3.13 reproduces Colab: the engine then needs the network (helper 3.12 with uv)
+IMAGE="observatory-notebook-snapshot:py$PY"
 
 # Native paths for Docker: Git Bash needs the Windows form (C:/...), Linux the plain one.
 native() { (cd "$1" && (pwd -W 2>/dev/null || pwd)); }
@@ -38,7 +39,7 @@ CONTEXT="$(mktemp -d)"
 trap 'rm -rf "$CONTEXT"' EXIT
 cp "$ROOT/dashboard/requirements-colab.txt" "$CONTEXT/requirements-colab.txt"
 printf '%s\n' \
-    'FROM python:3.12-slim' \
+    "FROM python:$PY-slim" \
     'COPY requirements-colab.txt /tmp/requirements-colab.txt' \
     'RUN pip install --no-cache-dir -r /tmp/requirements-colab.txt \' \
     '    nbformat==5.11.1 nbclient==0.11.0 nbconvert==7.17.2 mistune==3.4.0 ipykernel==7.4.0 pandas==3.1.1' \
@@ -49,7 +50,9 @@ REPO_NATIVE="$(native "$ROOT")"
 SNAP_NATIVE="$(native "$SNAPSHOT_DIR")"
 
 # No -e DB_*: the container starts without the database variables.
-docker run --rm -i --network none \
+NET=(--network none)
+if [ "$PY" != "3.12" ]; then NET=(); fi
+docker run --rm -i "${NET[@]}" \
     -v "$REPO_NATIVE:/repo:ro" \
     -v "$SNAP_NATIVE:/snapshot:ro" \
     -e CHECK_ORIGIN=snapshot \
