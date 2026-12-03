@@ -28,3 +28,5 @@ Leído desde la URL pública con un navegador automatizado (2026-12-03), con la 
 | Secretos | ninguno: la aplicación no lee `st.secrets` |
 
 **Conclusión**: el plan B de R1 (PostgreSQL del sistema con `packages.txt`) **no hace falta**. Requisito de despliegue: elegir **Python 3.12** al crear la app (con la versión por omisión del alojamiento, 3.14, no instala). No se midió el arranque en frío tras dormirse la aplicación (se ve en T032). No se guarda captura de pantalla porque el pie de Streamlit muestra el usuario y la foto de la cuenta que despliega.
+
+**Retirada**: el spike (`streamlit_app/spike.py`) se quitó del repositorio el 2026-12-03, una vez cerrada la prueba. Sigue en las etiquetas y commits anteriores (`dashboard-colab-1` lo incluye).
