@@ -23,7 +23,7 @@ import itertools
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +55,9 @@ EXPECTED_NAMES = [
     "source-negative-depth",
     "source-mag-types",
     "source-depth-10km-by-magnitude",
+    "phenomenon-daily",
+    "phenomenon-coverage",
+    "filter-countries",
 ]
 
 MINUTE = timedelta(minutes=1)
@@ -375,9 +378,9 @@ def source(ctx: Ctx) -> Ctx:
 # ---------------------------------------------------------------------------------------------
 
 
-def test_query_file_has_the_nineteen_contract_names() -> None:
+def test_query_file_has_the_twenty_two_contract_names() -> None:
     assert set(QUERIES) == set(EXPECTED_NAMES)
-    assert len(QUERIES) == 19
+    assert len(QUERIES) == 22
 
 
 @pytest.mark.parametrize("name", EXPECTED_NAMES)
@@ -834,3 +837,776 @@ def test_targets_match_default_configuration(ctx: Ctx) -> None:
     gap = re.search(r"interval '(\d+) seconds'", QUERIES["pipeline-ingestion-delay"])
     assert gap is not None
     assert int(gap.group(1)) == max_age, "the continuous-run gap must equal the producer health check age"
+
+
+# ---------------------------------------------------------------------------------------------
+# Spec 018 (T009): the optional dash.* session parameters
+#
+# Every expected number comes from a direct count(*) on core.event_current (count_events), never
+# from the text of the queries. The parameters are set with set_config(..., false) on the test
+# connection, so they stay for the rest of that connection's transaction.
+# ---------------------------------------------------------------------------------------------
+
+NO_COUNTRY = "__none__"
+NO_COUNTRY_LABEL = "Sin país asignado"
+UTC = timezone.utc
+YEAR_2025 = (datetime(2025, 1, 1, tzinfo=UTC), datetime(2026, 1, 1, tzinfo=UTC))
+MAGNITUDE_KEYS = ("min_mag", "mag_lo", "mag_hi")
+
+Case = dict[str, Any]
+
+
+def set_dash(conn: psycopg.Connection, case: Case) -> None:
+    """Set every dash.* variable from a case; a missing key is set to the empty text ('no filter')."""
+    sel = case.get("sel")
+    values = {
+        "window_hours": case.get("window_hours"),
+        "window_end": case.get("window_end"),
+        "min_mag": case.get("min_mag"),
+        "country": case.get("country"),
+        "sel_start": sel[0] if sel else None,
+        "sel_end": sel[1] if sel else None,
+        "mag_lo": case.get("mag_lo"),
+        "mag_hi": case.get("mag_hi"),
+    }
+    for name, value in values.items():
+        if value is None:
+            text = ""
+        elif isinstance(value, datetime):
+            text = value.isoformat()
+        else:
+            text = str(value)
+        conn.execute("SELECT set_config(%s, %s, false)", (f"dash.{name}", text))
+
+
+def period_of(c: Ctx, case: Case) -> tuple[datetime, datetime]:
+    """The period the contract promises: the end defaults to the hour (24 h) or to the day (7 and 30 days)."""
+    hours = case.get("window_hours", 24)
+    end = case.get("window_end") or (c.hour if hours == 24 else c.day)
+    return end - timedelta(hours=hours), end
+
+
+def count_events(
+    conn: psycopg.Connection,
+    start: datetime,
+    end: datetime,
+    case: Case,
+    *,
+    ignore: tuple[str, ...] = (),
+    extra: tuple[str, tuple[Any, ...]] = ("TRUE", ()),
+) -> int:
+    """Independent count(*) of real events in [start, end) with the case's filters.
+
+    `ignore` drops one dimension ("country", "interval" or "sel"). A NULL magnitude never passes a
+    magnitude comparison, exactly as the contract says.
+    """
+    clauses = [REAL_EVENT_FILTER, "event_time >= %s", "event_time < %s"]
+    args: list[Any] = [start, end]
+    country = case.get("country")
+    if country is not None and "country" not in ignore:
+        if country == NO_COUNTRY:
+            clauses.append("country_id IS NULL")
+        else:
+            clauses.append("country_id = %s")
+            args.append(country)
+    if case.get("min_mag") is not None:
+        clauses.append("magnitude >= %s")
+        args.append(case["min_mag"])
+    if "interval" not in ignore:
+        if case.get("mag_lo") is not None:
+            clauses.append("magnitude >= %s")
+            args.append(case["mag_lo"])
+        if case.get("mag_hi") is not None:
+            clauses.append("magnitude < %s")
+            args.append(case["mag_hi"])
+    if case.get("sel") is not None and "sel" not in ignore:
+        clauses.append("event_time >= %s AND event_time < %s")
+        args.extend(case["sel"])
+    clauses.append(f"({extra[0]})")
+    args.extend(extra[1])
+    statement = "SELECT count(*) FROM core.event_current WHERE " + " AND ".join(clauses)  # noqa: S608 - fixed text
+    return scalar(conn, statement, tuple(args))
+
+
+def without_magnitude(case: Case) -> Case:
+    return {key: value for key, value in case.items() if key not in MAGNITUDE_KEYS}
+
+
+def country_label(conn: psycopg.Connection, country_id: str) -> str:
+    return scalar(conn, "SELECT coalesce(name_es, country_id) FROM core.dim_country WHERE country_id = %s", (country_id,))
+
+
+# (event id, offset before the start of the current hour, magnitude, country key). All inside [hour - 24 h, hour).
+FILTER_EVENTS: list[tuple[str, timedelta, float | None, str | None]] = [
+    ("f-01", 90 * MINUTE, 2.0, "a"),
+    ("f-02", HOUR, 3.0, "a"),
+    ("f-03", 2 * HOUR, 4.0, "a"),
+    ("f-04", 130 * MINUTE, 4.5, "b"),
+    ("f-05", 3 * HOUR, 5.0, "b"),
+    ("f-06", 5 * HOUR, 4.0, None),
+    ("f-07", 270 * MINUTE, 2.4, None),
+    ("f-08", 7 * HOUR, None, "a"),  # no magnitude
+    ("f-09", 7 * HOUR, None, None),  # no magnitude, no country (and no depth)
+    ("f-10", 20 * HOUR, 3.5, "b"),
+    ("f-11", 1230 * MINUTE, 4.9, "a"),
+    ("f-12", 24 * HOUR, 2.5, "b"),  # exactly the period start: included
+    ("f-13", 12 * HOUR, 3.99, "a"),
+]
+
+
+def build_filter_data(c: Ctx) -> None:
+    """13 real events in the default 24 h period (6 of country A, 4 of B, 3 without country, 2 without
+    magnitude), plus outside events, synthetic events, a replay row and a 2025 baseline."""
+    countries = {"a": c.country_a, "b": c.country_b, None: None}
+    conn, h = c.conn, c.hour
+    for event_id, offset, magnitude, key in FILTER_EVENTS:
+        add_event(
+            conn,
+            event_id,
+            h - offset,
+            magnitude=magnitude,
+            mag_type=None if magnitude is None else "ml",
+            depth_km=None if event_id == "f-09" else 10.0,
+            country_id=countries[key],
+        )
+    # Only visible when the end of the window moves back by 5 hours.
+    add_event(conn, "f-old", h - 28 * HOUR, magnitude=3.0, country_id=c.country_a)
+    add_event(conn, "f-edge", h - 29 * HOUR, magnitude=4.0, country_id=c.country_b)
+    # Never counted: the excluded end, both synthetic markers, a replay row.
+    add_event(conn, "f-end", h, magnitude=4.5, country_id=c.country_a)
+    add_event(conn, "synthetic-f-1", h - 2 * HOUR, magnitude=5.5, country_id=c.country_a)
+    add_event(conn, "f-flagged", h - 2 * HOUR, magnitude=5.6, country_id=c.country_a, flags=["synthetic"])
+    add_replay_event(conn, "replay-f-1", h - 2 * HOUR, c.now)
+    build_2025_data(c)
+
+
+def build_2025_data(c: Ctx) -> None:
+    """2025 baseline with M >= 4: A has 2, no country has 2, B has none (its only candidate is 2026)."""
+    conn = c.conn
+    ts = datetime.fromisoformat
+    add_event(conn, "y-1", ts("2025-03-01 12:00+00:00"), source="usgs_catalog", magnitude=5.0, country_id=c.country_a)
+    add_event(conn, "y-2", ts("2025-04-01 12:00+00:00"), source="usgs_catalog", magnitude=4.0, country_id=c.country_a)
+    add_event(conn, "y-3", ts("2025-05-01 12:00+00:00"), source="usgs_catalog", magnitude=4.6)
+    add_event(conn, "y-4", ts("2025-12-31 23:59:59+00:00"), magnitude=4.2)
+    add_event(conn, "y-low", ts("2025-08-01 12:00+00:00"), source="usgs_catalog", magnitude=3.9, country_id=c.country_a)
+    add_event(conn, "synthetic-y-1", ts("2025-09-01 12:00+00:00"), magnitude=7.0, country_id=c.country_a)
+    add_event(conn, "y-2026", ts("2026-01-01 00:00:00+00:00"), source="usgs_catalog", magnitude=5.0, country_id=c.country_b)
+
+
+@pytest.fixture
+def filtered(ctx: Ctx) -> Ctx:
+    build_filter_data(ctx)
+    return ctx
+
+
+CASES: dict[str, Callable[[Ctx], Case]] = {
+    "no-filters": lambda c: {},
+    "min-mag-4": lambda c: {"min_mag": 4.0},
+    "min-mag-2.5": lambda c: {"min_mag": 2.5},
+    "country-a": lambda c: {"country": c.country_a},
+    "country-b": lambda c: {"country": c.country_b},
+    "no-country": lambda c: {"country": NO_COUNTRY},
+    "interval": lambda c: {"mag_lo": 3.0, "mag_hi": 4.5},
+    "interval-open-below": lambda c: {"mag_hi": 3.0},
+    "interval-open-above": lambda c: {"mag_lo": 4.5},
+    "hour-selection": lambda c: {"sel": (c.hour - 5 * HOUR, c.hour - 4 * HOUR)},
+    "country-a-min-mag": lambda c: {"country": c.country_a, "min_mag": 3.0},
+    "no-country-interval": lambda c: {"country": NO_COUNTRY, "mag_lo": 2.0, "mag_hi": 4.5},
+    "min-mag-and-interval": lambda c: {"min_mag": 4.0, "mag_lo": 3.0, "mag_hi": 4.5},
+    "country-b-min-mag-selection": lambda c: {
+        "country": c.country_b,
+        "min_mag": 2.5,
+        "sel": (c.hour - 8 * HOUR, c.hour - HOUR),
+    },
+    "everything": lambda c: {
+        "country": c.country_b,
+        "min_mag": 3.0,
+        "mag_lo": 3.0,
+        "mag_hi": 5.0,
+        "sel": (c.hour - 24 * HOUR, c.hour - 2 * HOUR),
+    },
+    "nothing-matches": lambda c: {"country": c.country_a, "mag_lo": 6.0, "mag_hi": 7.0},
+}
+CASE_IDS = list(CASES)
+
+
+def apply_case(c: Ctx, case_name: str) -> tuple[Case, datetime, datetime]:
+    case = CASES[case_name](c)
+    set_dash(c.conn, case)
+    start, end = period_of(c, case)
+    return case, start, end
+
+
+# --- defaults ---------------------------------------------------------------------------------
+
+
+def test_empty_text_parameters_give_the_same_results_as_unset_ones(filtered: Ctx) -> None:
+    names = [
+        "phenomenon-summary",
+        "phenomenon-vs-2025",
+        "phenomenon-hourly",
+        "phenomenon-daily",
+        "phenomenon-by-country",
+        "phenomenon-magnitude-bins",
+    ]
+    unset = {name: rows_of(filtered.conn, name) for name in names}
+    set_dash(filtered.conn, {})  # every variable becomes ''
+    assert {name: rows_of(filtered.conn, name) for name in names} == unset
+
+
+def test_parameters_do_not_change_the_fixed_window_queries(ctx: Ctx) -> None:
+    build_filter_data(ctx)
+    build_pipeline(ctx)
+    build_source(ctx)
+    fixed = [name for name in EXPECTED_NAMES if name.startswith(("pipeline-", "source-"))]
+    before = {name: rows_of(ctx.conn, name) for name in fixed}
+    set_dash(
+        ctx.conn,
+        {"window_hours": 720, "min_mag": 6.0, "country": NO_COUNTRY, "sel": (ctx.hour - HOUR, ctx.hour), "mag_lo": 1.0},
+    )
+    assert {name: rows_of(ctx.conn, name) for name in fixed} == before
+
+
+@pytest.mark.parametrize(
+    ("variable", "value"),
+    [("min_mag", "abc"), ("window_hours", "abc"), ("window_end", "abc"), ("mag_lo", "abc"), ("sel_start", "abc")],
+)
+def test_a_value_of_the_wrong_type_fails_instead_of_falling_back(ctx: Ctx, variable: str, value: str) -> None:
+    ctx.conn.execute("SELECT set_config(%s, %s, false)", (f"dash.{variable}", value))
+    with pytest.raises(psycopg.errors.DataError):
+        rows_of(ctx.conn, "phenomenon-summary")
+
+
+# --- phenomenon-summary -----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("case_name", CASE_IDS)
+def test_summary_matches_independent_counts_for_every_filter_combination(filtered: Ctx, case_name: str) -> None:
+    c = filtered
+    case, start, end = apply_case(c, case_name)
+    row = one_row(c.conn, "phenomenon-summary")
+    assert (row["period_start"], row["period_end"]) == (start, end)
+    events = count_events(c.conn, start, end, case)
+    assert row["events"] == events
+    assert row["events_m4"] == count_events(c.conn, start, end, case, extra=("magnitude >= 4", ()))
+    # An event without magnitude is counted apart, and no magnitude filter applies to that count.
+    assert row["magnitude_null"] == count_events(
+        c.conn, start, end, without_magnitude(case), extra=("magnitude IS NULL", ())
+    )
+    assert row["no_country"] == count_events(c.conn, start, end, case, extra=("country_id IS NULL", ()))
+    assert row["depth_null"] == count_events(c.conn, start, end, case, extra=("depth_km IS NULL", ()))
+    if events == 0:
+        assert row["max_magnitude"] is None
+        assert row["max_magnitude_display"] == "ND"
+        assert row["no_country_pct"] is None
+    else:
+        biggest = row["max_magnitude"]
+        assert count_events(c.conn, start, end, case, extra=("magnitude > %s", (biggest,))) == 0
+        assert count_events(c.conn, start, end, case, extra=("magnitude = %s", (biggest,))) >= 1
+
+
+def test_summary_known_numbers_for_simple_filters(filtered: Ctx) -> None:
+    c = filtered
+    known = {
+        # name: (events, events_m4, magnitude_null)
+        "no-filters": (13, 5, 2),
+        "min-mag-4": (5, 5, 2),
+        "country-a": (6, 2, 1),
+        "country-b": (4, 2, 0),
+        "no-country": (3, 1, 1),
+        "interval": (5, 2, 2),
+        "min-mag-2.5": (9, 5, 2),
+        "hour-selection": (2, 1, 0),
+    }
+    for name, (events, events_m4, magnitude_null) in known.items():
+        set_dash(c.conn, CASES[name](c))
+        row = one_row(c.conn, "phenomenon-summary")
+        assert (row["events"], row["events_m4"], row["magnitude_null"]) == (events, events_m4, magnitude_null), name
+
+
+def test_events_without_magnitude_pass_no_magnitude_filter_but_stay_in_the_null_count(filtered: Ctx) -> None:
+    c = filtered
+    start, end = c.hour - 24 * HOUR, c.hour
+    assert one_row(c.conn, "phenomenon-summary")["events"] == 13  # unfiltered: the 2 without magnitude count
+    for case in ({"min_mag": 0.0}, {"mag_lo": 0.0}, {"mag_hi": 99.0}):
+        set_dash(c.conn, case)
+        row = one_row(c.conn, "phenomenon-summary")
+        assert row["events"] == 11, case  # not 13: a NULL magnitude is neither >= 0 nor < 99
+        assert row["magnitude_null"] == 2, case
+        assert sum(r["events"] for r in rows_of(c.conn, "phenomenon-hourly")) == 11
+        assert sum(r["events"] for r in rows_of(c.conn, "phenomenon-by-country")) == 11
+    # A NULL magnitude is never filled with 0: it does not enter the interval [0, 0.5).
+    set_dash(c.conn, {"mag_lo": 0.0, "mag_hi": 0.5})
+    assert one_row(c.conn, "phenomenon-summary")["events"] == 0
+    assert one_row(c.conn, "phenomenon-summary")["magnitude_null"] == 2
+    assert count_events(c.conn, start, end, {}, extra=("magnitude IS NULL", ())) == 2
+
+
+# --- the six invariants -----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("case_name", CASE_IDS)
+def test_hourly_sums_to_the_count_without_the_window_selection(filtered: Ctx, case_name: str) -> None:
+    c = filtered
+    case, start, end = apply_case(c, case_name)  # invariant 3
+    rows = rows_of(c.conn, "phenomenon-hourly")
+    assert len(rows) == 24
+    assert rows[0]["window_start"] == start
+    assert rows[-1]["window_end"] == end
+    for row in rows:
+        assert row["window_end"] - row["window_start"] == HOUR
+        assert row["events"] == count_events(c.conn, row["window_start"], row["window_end"], case, ignore=("sel",))
+    assert sum(r["events"] for r in rows) == count_events(c.conn, start, end, case, ignore=("sel",))
+
+
+def test_hourly_ignores_the_window_selection_that_summary_applies(filtered: Ctx) -> None:
+    c = filtered
+    set_dash(c.conn, CASES["hour-selection"](c))
+    assert one_row(c.conn, "phenomenon-summary")["events"] == 2
+    assert sum(r["events"] for r in rows_of(c.conn, "phenomenon-hourly")) == 13
+
+
+@pytest.mark.parametrize("case_name", CASE_IDS)
+def test_by_country_sums_to_the_count_without_the_country_filter(filtered: Ctx, case_name: str) -> None:
+    c = filtered
+    case, start, end = apply_case(c, case_name)  # invariant 4
+    bars = {r["country"]: r["events"] for r in rows_of(c.conn, "phenomenon-by-country")}
+    assert NO_COUNTRY_LABEL in bars  # always present, possibly with 0
+    assert sum(bars.values()) == count_events(c.conn, start, end, case, ignore=("country",))
+    expected = {
+        country_label(c.conn, c.country_a): count_events(c.conn, start, end, {**case, "country": c.country_a}),
+        country_label(c.conn, c.country_b): count_events(c.conn, start, end, {**case, "country": c.country_b}),
+        NO_COUNTRY_LABEL: count_events(c.conn, start, end, {**case, "country": NO_COUNTRY}),
+    }
+    assert bars == {label: n for label, n in expected.items() if n or label == NO_COUNTRY_LABEL}
+
+
+@pytest.mark.parametrize("case_name", CASE_IDS)
+def test_bins_sum_to_the_count_without_the_interval_and_with_known_magnitude(filtered: Ctx, case_name: str) -> None:
+    c = filtered
+    case, start, end = apply_case(c, case_name)  # invariant 5
+    rows = rows_of(c.conn, "phenomenon-magnitude-bins")
+    known = ("magnitude IS NOT NULL", ())
+    assert sum(r["events"] for r in rows) == count_events(c.conn, start, end, case, ignore=("interval",), extra=known)
+    for row in rows:
+        low, high = num(row["bin_from"]), num(row["bin_to"])
+        assert high - low == pytest.approx(0.5)
+        in_bin = ("magnitude >= %s AND magnitude < %s", (low, high))
+        assert row["events"] == count_events(c.conn, start, end, case, ignore=("interval",), extra=in_bin)
+    assert [num(r["bin_from"]) for r in rows] == sorted(num(r["bin_from"]) for r in rows)
+    summary = one_row(c.conn, "phenomenon-summary")
+    # With a magnitude filter the known-magnitude sum plus the null count is not the total: expected.
+    if case.get("min_mag") is None and case.get("mag_lo") is None and case.get("mag_hi") is None:
+        assert sum(r["events"] for r in rows) + summary["magnitude_null"] == summary["events"]
+
+
+def test_a_minimum_magnitude_removes_the_lower_bins_but_an_interval_does_not(filtered: Ctx) -> None:
+    c = filtered
+    set_dash(c.conn, {"min_mag": 4.0})
+    assert min(num(r["bin_from"]) for r in rows_of(c.conn, "phenomenon-magnitude-bins")) == 4.0
+    set_dash(c.conn, {"mag_lo": 4.0, "mag_hi": 4.5})  # the chart that was clicked still shows every bin
+    bins = {num(r["bin_from"]): r["events"] for r in rows_of(c.conn, "phenomenon-magnitude-bins")}
+    set_dash(c.conn, {})
+    unfiltered = {num(r["bin_from"]): r["events"] for r in rows_of(c.conn, "phenomenon-magnitude-bins")}
+    assert bins == unfiltered
+    assert min(unfiltered) == 2.0
+
+
+COUNTRY_SELECTIONS = ["a", "b", "none"]
+OTHER_FILTERS: dict[str, Callable[[Ctx], Case]] = {
+    "plain": lambda c: {},
+    "min-mag": lambda c: {"min_mag": 3.0},
+    "interval-and-selection": lambda c: {"mag_lo": 3.0, "mag_hi": 5.0, "sel": (c.hour - 8 * HOUR, c.hour - HOUR)},
+}
+
+
+@pytest.mark.parametrize("others", list(OTHER_FILTERS))
+@pytest.mark.parametrize("which", COUNTRY_SELECTIONS)
+def test_selected_country_gives_the_same_number_as_its_bar(filtered: Ctx, which: str, others: str) -> None:
+    c = filtered  # invariant 6
+    country = {"a": c.country_a, "b": c.country_b, "none": NO_COUNTRY}[which]
+    label = NO_COUNTRY_LABEL if which == "none" else country_label(c.conn, country)
+    case = {**OTHER_FILTERS[others](c), "country": country}
+    set_dash(c.conn, case)
+    start, end = period_of(c, case)
+    bars = {r["country"]: r["events"] for r in rows_of(c.conn, "phenomenon-by-country")}
+    summary = one_row(c.conn, "phenomenon-summary")
+    assert summary["events"] == bars[label] == count_events(c.conn, start, end, case)
+
+
+def test_filtering_by_country_keeps_every_country_in_the_country_chart(filtered: Ctx) -> None:
+    c = filtered
+    set_dash(c.conn, {"country": c.country_a})
+    bars = {r["country"]: r["events"] for r in rows_of(c.conn, "phenomenon-by-country")}
+    assert bars == {country_label(c.conn, c.country_a): 6, country_label(c.conn, c.country_b): 4, NO_COUNTRY_LABEL: 3}
+
+
+# --- phenomenon-vs-2025 -----------------------------------------------------------------------
+
+VS_CASES = [*CASE_IDS]
+
+
+@pytest.mark.parametrize("case_name", VS_CASES)
+def test_vs_2025_matches_independent_counts(filtered: Ctx, case_name: str) -> None:
+    c = filtered
+    case, start, end = apply_case(c, case_name)
+    row = one_row(c.conn, "phenomenon-vs-2025")
+    # The M >= 4 threshold is fixed; a higher minimum magnitude applies as well. The window selection
+    # narrows the recent period and never the 2025 reference.
+    at_least_4 = ("magnitude >= %s", (4.0,))
+    recent = count_events(c.conn, start, end, case, extra=at_least_4)
+    baseline = count_events(c.conn, *YEAR_2025, case, ignore=("sel",), extra=at_least_4)
+    assert (row["recent_start"], row["recent_end"]) == (start, end)
+    assert row["recent_m4"] == recent
+    assert row["baseline_events"] == baseline
+    assert row["baseline_days"] == 365
+    assert num(row["daily_mean"]) == pytest.approx(baseline / 365, abs=0.005)
+    if case.get("sel") is not None:
+        assert row["ratio"] is None
+        assert row["ratio_display"] == "no disponible"
+    elif baseline == 0:
+        assert row["ratio"] is None
+        assert row["ratio_display"] == "ND"
+    else:
+        expected = recent / (baseline / 365)
+        assert num(row["ratio"]) == pytest.approx(expected, abs=0.01)
+        assert float(row["ratio_display"].replace(",", ".")) == pytest.approx(expected, abs=0.01)
+
+
+def test_vs_2025_known_numbers_and_the_country_in_filters_display(filtered: Ctx) -> None:
+    c = filtered
+    row = one_row(c.conn, "phenomenon-vs-2025")
+    assert (row["recent_m4"], row["baseline_events"]) == (5, 4)
+    assert num(row["ratio"]) == pytest.approx(456.25)
+    assert row["ratio_display"] == "456,25"
+    assert row["filters_display"].endswith("todo el mundo")
+    assert row["filters_display"].startswith("Magnitud ≥ 4")
+    set_dash(c.conn, {"country": c.country_a})
+    row = one_row(c.conn, "phenomenon-vs-2025")
+    assert row["filters_display"].endswith(f"país {c.country_a}")
+    assert (row["recent_m4"], row["baseline_events"]) == (2, 2)  # f-03 and f-11; y-1 and y-2 (not y-low, not synthetic)
+    set_dash(c.conn, {"country": NO_COUNTRY})
+    assert one_row(c.conn, "phenomenon-vs-2025")["filters_display"].endswith("sin país asignado")
+
+
+def test_ratio_is_nd_when_the_reference_has_no_events_for_the_filters(filtered: Ctx) -> None:
+    c = filtered
+    set_dash(c.conn, {"country": c.country_b})  # B has recent M >= 4 events and no 2025 one
+    row = one_row(c.conn, "phenomenon-vs-2025")
+    assert row["recent_m4"] == 2
+    assert row["baseline_events"] == 0
+    assert row["ratio"] is None
+    assert row["ratio_display"] == "ND"
+
+
+def test_ratio_is_not_available_with_a_window_selection_even_with_a_reference(filtered: Ctx) -> None:
+    c = filtered
+    set_dash(c.conn, {"sel": (c.hour - 4 * HOUR, c.hour - 2 * HOUR)})
+    row = one_row(c.conn, "phenomenon-vs-2025")
+    assert row["baseline_events"] == 4  # the reference is there; the comparison is not
+    assert row["ratio"] is None
+    assert row["ratio_display"] == "no disponible"
+    assert row["recent_m4"] == count_events(
+        c.conn, c.hour - 24 * HOUR, c.hour, {"sel": (c.hour - 4 * HOUR, c.hour - 2 * HOUR)}, extra=("magnitude >= 4", ())
+    )
+
+
+def test_a_minimum_magnitude_below_4_does_not_lower_the_fixed_threshold(filtered: Ctx) -> None:
+    c = filtered
+    reference = one_row(c.conn, "phenomenon-vs-2025")
+    set_dash(c.conn, {"min_mag": 2.5})
+    assert one_row(c.conn, "phenomenon-vs-2025") == reference
+    set_dash(c.conn, {"min_mag": 4.5})  # above the threshold it does apply, in both periods
+    row = one_row(c.conn, "phenomenon-vs-2025")
+    assert (row["recent_m4"], row["baseline_events"]) == (3, 2)  # f-04, f-05, f-11; y-1, y-3
+
+
+# --- windows of 168 and 720 hours -------------------------------------------------------------
+
+
+def build_long_window_data(c: Ctx) -> None:
+    """Events anchored to the start of the current UTC day (the default end of the 7 and 30 day windows).
+
+    168 h = [day - 7 d, day): l-1, l-2, l-3, l-4 and l-null (5 events; l-4 sits on the included start).
+    720 h adds l-5 (one hour before the 168 h start), l-6 and l-7 (on the 30 day start): 8 events.
+    Never counted: l-end (the excluded end), l-far (one second before the 30 day start), a synthetic event.
+    """
+    d, conn = c.day, c.conn
+    add_event(conn, "l-1", d - HOUR, magnitude=3.0, country_id=c.country_a)
+    add_event(conn, "l-2", d - DAY + 2 * HOUR, magnitude=4.5, country_id=c.country_b)
+    add_event(conn, "l-3", d - 3 * DAY, magnitude=2.0)
+    add_event(conn, "l-4", d - 7 * DAY, magnitude=5.0, country_id=c.country_a)
+    add_event(conn, "l-null", d - 2 * DAY + 5 * HOUR, magnitude=None, mag_type=None)
+    add_event(conn, "l-5", d - 7 * DAY - HOUR, magnitude=3.5, country_id=c.country_b)
+    add_event(conn, "l-6", d - 10 * DAY, magnitude=4.2, country_id=c.country_a)
+    add_event(conn, "l-7", d - 30 * DAY, magnitude=2.2)
+    add_event(conn, "l-end", d, magnitude=4.0, country_id=c.country_a)
+    add_event(conn, "l-far", d - 30 * DAY - timedelta(seconds=1), magnitude=6.0, country_id=c.country_a)
+    add_event(conn, "synthetic-l-1", d - 2 * DAY, magnitude=5.0, country_id=c.country_a)
+    build_2025_data(c)
+
+
+@pytest.fixture
+def long_windows(ctx: Ctx) -> Ctx:
+    build_long_window_data(ctx)
+    return ctx
+
+
+@pytest.mark.parametrize(("hours", "events"), [(168, 5), (720, 8)])
+def test_long_windows_end_at_midnight_by_default(long_windows: Ctx, hours: int, events: int) -> None:
+    c = long_windows
+    case: Case = {"window_hours": hours}
+    set_dash(c.conn, case)
+    row = one_row(c.conn, "phenomenon-summary")
+    assert row["period_start"] == c.day - timedelta(hours=hours)
+    assert row["period_end"] == c.day
+    assert row["events"] == count_events(c.conn, *period_of(c, case), case) == events
+
+
+@pytest.mark.parametrize("hours", [168, 720])
+def test_daily_has_one_row_per_day_and_counts_the_empty_ones_as_zero(long_windows: Ctx, hours: int) -> None:
+    c = long_windows
+    case: Case = {"window_hours": hours}
+    set_dash(c.conn, case)
+    start, end = period_of(c, case)
+    rows = rows_of(c.conn, "phenomenon-daily")
+    assert len(rows) == hours // 24
+    assert rows[0]["day_start"] == start
+    assert rows[-1]["day_end"] == end
+    for index, row in enumerate(rows):
+        assert row["day_start"] == start + index * DAY
+        assert row["day_end"] - row["day_start"] == DAY
+        assert row["events"] == count_events(c.conn, row["day_start"], row["day_end"], case)
+    assert sum(r["events"] for r in rows) == count_events(c.conn, start, end, case)
+    if hours == 168:
+        assert [r["events"] for r in rows] == [1, 0, 0, 0, 1, 1, 2]  # l-4; l-3; l-null; l-2 and l-1
+
+
+def test_daily_applies_the_filters_but_not_the_window_selection(long_windows: Ctx) -> None:
+    c = long_windows
+    case: Case = {"window_hours": 168, "country": c.country_a, "min_mag": 3.0, "sel": (c.day - DAY, c.day)}
+    set_dash(c.conn, case)
+    start, end = period_of(c, case)
+    rows = rows_of(c.conn, "phenomenon-daily")
+    assert sum(r["events"] for r in rows) == count_events(c.conn, start, end, case, ignore=("sel",)) == 2  # l-1, l-4
+    assert one_row(c.conn, "phenomenon-summary")["events"] == 1  # the selection keeps only l-1
+    for row in rows:
+        assert row["events"] == count_events(c.conn, row["day_start"], row["day_end"], case, ignore=("sel",))
+
+
+@pytest.mark.parametrize("hours", [168, 720])
+def test_hourly_has_one_row_per_hour_of_a_long_window(long_windows: Ctx, hours: int) -> None:
+    c = long_windows
+    case: Case = {"window_hours": hours, "min_mag": 2.5}
+    set_dash(c.conn, case)
+    start, end = period_of(c, case)
+    rows = rows_of(c.conn, "phenomenon-hourly")
+    assert len(rows) == hours
+    assert rows[0]["window_start"] == start
+    assert rows[-1]["window_end"] == end
+    assert sum(r["events"] for r in rows) == count_events(c.conn, start, end, case)
+    assert sum(r["events"] for r in rows) == one_row(c.conn, "phenomenon-summary")["events"]
+
+
+def test_by_country_and_bins_follow_a_day_selection_on_a_long_window(long_windows: Ctx) -> None:
+    c = long_windows
+    case: Case = {"window_hours": 168, "sel": (c.day - DAY, c.day), "country": c.country_a}
+    set_dash(c.conn, case)
+    start, end = period_of(c, case)
+    bars = {r["country"]: r["events"] for r in rows_of(c.conn, "phenomenon-by-country")}
+    assert sum(bars.values()) == count_events(c.conn, start, end, case, ignore=("country",)) == 2  # l-1 (A), l-2 (B)
+    bins = rows_of(c.conn, "phenomenon-magnitude-bins")
+    assert sum(r["events"] for r in bins) == count_events(
+        c.conn, start, end, case, extra=("magnitude IS NOT NULL", ())
+    )
+
+
+@pytest.mark.parametrize(("hours", "recent"), [(168, 2), (720, 3)])
+def test_ratio_uses_the_days_of_the_window(long_windows: Ctx, hours: int, recent: int) -> None:
+    c = long_windows
+    case: Case = {"window_hours": hours}
+    set_dash(c.conn, case)
+    row = one_row(c.conn, "phenomenon-vs-2025")
+    start, end = period_of(c, case)
+    assert row["recent_m4"] == recent == count_events(c.conn, start, end, case, extra=("magnitude >= 4", ()))
+    assert row["baseline_events"] == 4
+    assert num(row["ratio"]) == pytest.approx((recent / (hours / 24)) / (4 / 365), abs=0.01)
+    if hours == 168:
+        assert num(row["ratio"]) == pytest.approx(26.07, abs=0.01)  # (2 / 7 days) / (4 / 365)
+        assert row["ratio_display"] == "26,07"
+
+
+def test_an_explicit_end_moves_the_window(filtered: Ctx) -> None:
+    c = filtered
+    end = c.hour - 5 * HOUR
+    case: Case = {"window_end": end, "country": c.country_a}
+    set_dash(c.conn, case)
+    start, _ = period_of(c, case)
+    assert start == end - 24 * HOUR
+    summary = one_row(c.conn, "phenomenon-summary")
+    assert (summary["period_start"], summary["period_end"]) == (start, end)
+    assert summary["events"] == count_events(c.conn, start, end, case)
+    assert summary["events"] == 4  # f-08, f-11, f-13 and f-old (A); f-edge is B
+    hourly = rows_of(c.conn, "phenomenon-hourly")
+    assert (hourly[0]["window_start"], hourly[-1]["window_end"]) == (start, end)
+    for row in hourly:
+        assert row["events"] == count_events(c.conn, row["window_start"], row["window_end"], case)
+    ratio_row = one_row(c.conn, "phenomenon-vs-2025")
+    assert (ratio_row["recent_start"], ratio_row["recent_end"]) == (start, end)
+
+
+def test_an_explicit_end_on_a_long_window(long_windows: Ctx) -> None:
+    c = long_windows
+    case: Case = {"window_hours": 168, "window_end": c.day - 2 * DAY}
+    set_dash(c.conn, case)
+    start, end = period_of(c, case)
+    assert (start, end) == (c.day - 9 * DAY, c.day - 2 * DAY)
+    assert one_row(c.conn, "phenomenon-summary")["events"] == count_events(c.conn, start, end, case)
+    daily = rows_of(c.conn, "phenomenon-daily")
+    assert (daily[0]["day_start"], daily[-1]["day_end"]) == (start, end)
+    assert sum(r["events"] for r in daily) == count_events(c.conn, start, end, case)
+
+
+def test_daily_rows_are_24_hours_long_whatever_the_session_time_zone(ctx: Ctx) -> None:
+    ctx.conn.execute("SET TIME ZONE 'Europe/Madrid'")
+    end = datetime(2026, 4, 1, tzinfo=UTC)  # the clocks changed on 2026-03-29
+    set_dash(ctx.conn, {"window_hours": 168, "window_end": end})
+    rows = rows_of(ctx.conn, "phenomenon-daily")
+    assert len(rows) == 7
+    for row in rows:
+        assert row["day_end"].astimezone(UTC) - row["day_start"].astimezone(UTC) == DAY
+
+
+# --- phenomenon-coverage ----------------------------------------------------------------------
+
+
+def build_coverage_data(c: Ctx, *, load_end: datetime | None) -> None:
+    """The first real event is on day - 10 d. The live feed answers correctly at:
+
+    day - 8 d 12:00, day - 7 d 12:00 (not_modified), day - 6 d 12:00, then nothing correct for 2.5 days
+    (a timeout, a gap recovery and a catalog load in between do not count), day - 3 d 12:00 and every
+    12 hours until a minute ago. Gaps of more than 24 h: before the first query and between day - 6 d
+    12:00 and day - 3 d 12:00.
+    """
+    d, conn = c.day, c.conn
+    add_event(conn, "cov-first", d - 10 * DAY + 3 * HOUR)
+    add_event(conn, "synthetic-cov-old", d - 20 * DAY)  # a synthetic event does not start the series
+    add_extraction(conn, d - 8 * DAY + 12 * HOUR)
+    add_extraction(conn, d - 7 * DAY + 12 * HOUR, outcome="not_modified")
+    add_extraction(conn, d - 6 * DAY + 12 * HOUR)
+    add_extraction(conn, d - 5 * DAY, outcome="timeout")
+    add_extraction(conn, d - 5 * DAY + 6 * HOUR, purpose="gap_recovery")
+    add_extraction(conn, d - 3 * DAY + 12 * HOUR)
+    moment = c.now - MINUTE
+    while moment > d - 3 * DAY + 13 * HOUR:
+        add_extraction(conn, moment)
+        moment -= 12 * HOUR
+    if load_end is not None:
+        conn.execute(
+            """
+            INSERT INTO core.extraction (source, purpose, request_url, window_start, window_end, requested_at, outcome)
+            VALUES ('usgs_catalog', 'historical_load', 'https://example.invalid/catalog', %s, %s, %s, 'ok')
+            """,
+            (load_end - 30 * DAY, load_end, c.now - 40 * DAY),
+        )
+
+
+# Day offset from the start of today -> the feed covers that day (all magnitudes).
+FEED_COVERED = {-10: False, -9: False, -8: True, -7: True, -6: False, -5: False, -4: False, -3: True, -2: True}
+
+
+@pytest.mark.parametrize("load_days_back", [None, 8, 5])
+def test_coverage_marks_days_hidden_by_a_gap_of_more_than_24_hours(ctx: Ctx, load_days_back: int | None) -> None:
+    load_end = None if load_days_back is None else ctx.day - load_days_back * DAY
+    build_coverage_data(ctx, load_end=load_end)
+    rows = rows_of(ctx.conn, "phenomenon-coverage")
+    assert len(rows) == 11  # day - 10 d up to today
+    for offset, row in zip(range(-10, 1), rows, strict=True):
+        assert row["day"] == (ctx.day + offset * DAY).astimezone(UTC).date(), offset
+    for offset, covered in FEED_COVERED.items():
+        row = rows[offset + 10]
+        assert row["all_covered"] is covered, offset
+        loaded = load_end is not None and ctx.day + (offset + 1) * DAY <= load_end
+        assert row["m4_covered"] is (covered or loaded), offset
+    # The catalog load covers M >= 4 by construction, but never the smaller magnitudes.
+    if load_days_back == 8:
+        assert [rows[k + 10]["m4_covered"] for k in (-10, -9)] == [True, True]
+        assert [rows[k + 10]["all_covered"] for k in (-10, -9)] == [False, False]
+    # The list is independent of the dash.* filters.
+    set_dash(ctx.conn, {"country": ctx.country_a, "min_mag": 6.0, "window_hours": 720, "sel": (ctx.hour - HOUR, ctx.hour)})
+    assert rows_of(ctx.conn, "phenomenon-coverage") == rows
+
+
+def test_coverage_without_any_feed_query_covers_nothing_but_the_loaded_catalog(ctx: Ctx) -> None:
+    add_event(ctx.conn, "cov-only", ctx.day - 4 * DAY + HOUR)
+    ctx.conn.execute(
+        """
+        INSERT INTO core.extraction (source, purpose, request_url, window_start, window_end, requested_at, outcome)
+        VALUES ('usgs_catalog', 'historical_load', 'https://example.invalid/catalog', %s, %s, %s, 'ok')
+        """,
+        (ctx.day - 30 * DAY, ctx.day - 2 * DAY, ctx.now),
+    )
+    rows = rows_of(ctx.conn, "phenomenon-coverage")
+    assert len(rows) == 5
+    assert [r["all_covered"] for r in rows] == [False] * 5
+    # A day is complete for M >= 4 only if it ends at or before the end of the load (day - 2 d).
+    assert [r["m4_covered"] for r in rows] == [True, True, False, False, False]
+
+
+def test_coverage_is_empty_without_real_events(ctx: Ctx) -> None:
+    add_event(ctx.conn, "synthetic-cov-1", ctx.hour - HOUR)
+    add_replay_event(ctx.conn, "replay-cov-1", ctx.hour - HOUR, ctx.now)
+    assert rows_of(ctx.conn, "phenomenon-coverage") == []
+
+
+# --- filter-countries -------------------------------------------------------------------------
+
+
+def test_filter_countries_orders_by_events_and_leaves_out_unassigned_and_synthetic(ctx: Ctx) -> None:
+    ids = [r[0] for r in ctx.conn.execute("SELECT country_id FROM core.dim_country ORDER BY country_id LIMIT 5")]
+    assert len(ids) == 5
+    c1, c2, c3, c4, c5 = ids
+    plan = [(c3, 4), (c1, 3), (c2, 1), (c4, 1)]  # c2 and c4 tie: by country_id
+    n = 0
+    for country, events in plan:
+        for _ in range(events):
+            n += 1
+            # Some of the history is old: the list covers all of it, not a window.
+            add_event(ctx.conn, f"fc-{n}", ctx.hour - n * 40 * DAY, country_id=country)
+    add_event(ctx.conn, "fc-none-1", ctx.hour - HOUR)  # no country: never listed
+    add_event(ctx.conn, "synthetic-fc-1", ctx.hour - HOUR, country_id=c5)
+    add_event(ctx.conn, "fc-flagged", ctx.hour - HOUR, country_id=c5, flags=["synthetic"])
+    add_replay_event(ctx.conn, "replay-fc-1", ctx.hour - HOUR, ctx.now)
+
+    rows = rows_of(ctx.conn, "filter-countries")
+    assert [(r["country_id"], r["events"]) for r in rows] == plan
+    independent = {
+        row[0]: row[1]
+        for row in ctx.conn.execute(
+            f"SELECT country_id, count(*) FROM core.event_current WHERE country_id IS NOT NULL AND {REAL_EVENT_FILTER} "  # noqa: S608
+            "GROUP BY country_id"
+        )
+    }
+    assert {r["country_id"]: r["events"] for r in rows} == independent
+    for row in rows:
+        assert row["name_es"] == country_label(ctx.conn, row["country_id"])
+    # Independent of the dash.* filters.
+    set_dash(ctx.conn, {"country": c5, "min_mag": 6.0, "window_hours": 168, "sel": (ctx.hour - HOUR, ctx.hour)})
+    assert rows_of(ctx.conn, "filter-countries") == rows
+
+
+def test_coverage_counts_the_current_day_when_the_feed_is_alive(ctx: Ctx) -> None:
+    """The stretch after the last query is not a gap while that query is recent (just "not ingested yet")."""
+    build_coverage_data(ctx, load_end=None)
+    today = rows_of(ctx.conn, "phenomenon-coverage")[-1]
+    assert today["day"] == ctx.day.astimezone(UTC).date()
+    assert today["all_covered"] is True and today["m4_covered"] is True
+
+
+def test_coverage_marks_the_days_after_a_feed_that_stopped_more_than_24_hours_ago(ctx: Ctx) -> None:
+    add_event(ctx.conn, "cov-stop", ctx.day - 3 * DAY + HOUR)
+    for moment in (ctx.day - 3 * DAY + 2 * HOUR, ctx.day - 3 * DAY + 14 * HOUR, ctx.day - 2 * DAY + 2 * HOUR):
+        add_extraction(ctx.conn, moment)  # the last correct query is more than 24 h before now
+    rows = rows_of(ctx.conn, "phenomenon-coverage")
+    # day - 3 d is fully before the last query; from day - 2 d on, what happened is hidden.
+    assert [r["all_covered"] for r in rows] == [True, False, False, False]

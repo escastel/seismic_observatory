@@ -1,7 +1,7 @@
 # Memoria del Observatorio Sísmico
 
 Este documento reúne las decisiones de diseño del observatorio, su justificación y las evidencias de cada
-funcionalidad (specs 002 a 011, 016 y 017). Las cifras proceden de mediciones y consultas guardadas en `docs/evidence/NNN/`; cada apartado
+funcionalidad (specs 002 a 011, 016, 017 y 018). Las cifras proceden de mediciones y consultas guardadas en `docs/evidence/NNN/`; cada apartado
 indica el instante en que se obtuvieron, porque la base crece con el feed en vivo (por ejemplo, `core` tenía 34.045 eventos el
 2026-11-16, 34.207 el 2026-11-17 y 32.978 terremotos reales en la medición de calidad del 2026-11-16: no son contradicciones, son
 instantes distintos). Los datos sintéticos y de reproducción quedan fuera de todo análisis de datos reales.
@@ -19,13 +19,14 @@ instantes distintos). Los datos sintéticos y de reproducción quedan fuera de t
 9. [Documentación pública de la API (spec 011)](#documentación-pública-de-la-api-spec-011)
 10. [Base de datos remota y cuaderno de análisis (spec 016)](#base-de-datos-remota-y-cuaderno-de-análisis-spec-016)
 11. [Cuadro de mando (spec 017)](#cuadro-de-mando-spec-017)
-12. [Análisis y conclusiones (spec 008)](#análisis-y-conclusiones-spec-008)
-13. [Complejidad y rendimiento (spec 008)](#complejidad-y-rendimiento-spec-008)
-14. [Costes, escalado y mejoras (spec 008)](#costes-escalado-y-mejoras-spec-008) (y [evaluacion-financiera.md](evaluacion-financiera.md))
-15. [Trazabilidad y cierre de entregables (spec 008)](#trazabilidad-y-cierre-de-entregables-spec-008)
-16. [Modelo conceptual](#modelo-conceptual), [lógico](#modelo-lógico) y [físico](#modelo-físico)
-17. [Diccionario de datos](#diccionario-de-datos)
-18. [Índices](#índices)
+12. [Cuadro de mando publicable (spec 018)](#cuadro-de-mando-publicable-spec-018)
+13. [Análisis y conclusiones (spec 008)](#análisis-y-conclusiones-spec-008)
+14. [Complejidad y rendimiento (spec 008)](#complejidad-y-rendimiento-spec-008)
+15. [Costes, escalado y mejoras (spec 008)](#costes-escalado-y-mejoras-spec-008) (y [evaluacion-financiera.md](evaluacion-financiera.md))
+16. [Trazabilidad y cierre de entregables (spec 008)](#trazabilidad-y-cierre-de-entregables-spec-008)
+17. [Modelo conceptual](#modelo-conceptual), [lógico](#modelo-lógico) y [físico](#modelo-físico)
+18. [Diccionario de datos](#diccionario-de-datos)
+19. [Índices](#índices)
 
 ## Alcance y decisiones
 
@@ -953,6 +954,62 @@ Con el volumen actual de la nube, ninguna consulta pasa de 24 ms de servidor y e
 - **Periodo de la vista 1**: termina al empezar la hora en curso, así que puede diferir unos minutos de las «últimas 24 h» del panel. Se declara en la propia vista.
 - **Escritorio**: la vista móvil queda fuera de alcance, por decisión de diseño.
 - **Comprobación visual**: la autora abrió la exportación con la red desactivada y la dio por buena. Una revisión posterior, con capturas del HTML, encontró y corrigió tres solapes (títulos de los bullet graph y una entrada fantasma en la leyenda) que las comprobaciones automáticas no detectan, porque miran la estructura del cuaderno y no su maquetación ([q4-q6-notebook.md](evidence/017/q4-q6-notebook.md)).
+
+## Cuadro de mando publicable (spec 018)
+
+La spec 017 dejó el cuadro de mando en un cuaderno que solo podía ejecutar quien tiene acceso a la base. La 018 lo abre a otras personas sin abrir la base: el mismo cuaderno se ejecuta en Google Colab sobre una **instantánea de datos públicos**, y un panel Streamlit con filtros enseña **solo los resultados**, sin el código de las celdas. Las métricas siguen definidas **una sola vez**, en [db/queries/dashboard.sql](../db/queries/dashboard.sql). Especificación, plan y contratos: [specs/018-colab-streamlit-dashboard/](../specs/018-colab-streamlit-dashboard/). Evidencia: [evidence/018/](evidence/018/README.md).
+
+### La instantánea
+
+- **Qué es**: una proyección de solo lo que leen las 22 consultas (`event_current`, `event_version` con solo el identificador, `extraction` sin URL ni parámetros ni detalle de error, `quarantine` con solo la fecha y `dim_country`), de **solo eventos reales** y en **una transacción `REPEATABLE READ` de solo lectura**: su `now()` es la hora de referencia de todas las vistas. Nunca entran cargas útiles, texto bruto, geometrías, reproducción ni sintéticos.
+- **Formato**: un `.tar.gz` con exactamente 7 entradas (el manifiesto, `expected.json` con los resultados de la base completa a esa hora y los 5 CSV) y un manifiesto público con la huella SHA-256. Medido el 2026-12-02: **35.300 eventos, 0,85 MB**; generar y verificar tarda **6,9 s** ([s3](evidence/018/s3-snapshot-generation.md)).
+- **Verificación**: siete pasos con mensaje propio (huella, entradas, versión de esquema, columnas, sintéticos, integridad y, al cargar, que las 22 consultas den lo esperado); si uno falla no se muestra ninguna cifra. Se genera dentro del contenedor `jupyter` con el rol de solo lectura y no se versiona (`data/snapshots/`); se publica como un release de GitHub `snapshot-latest`, acción que hace la autora.
+- **Lo que la huella protege**: de una descarga corrupta, no de que alguien con permiso de escritura en el release cambie a la vez archivo y manifiesto: es la misma confianza que en el repositorio.
+
+### El motor: PostgreSQL embebido, no una reimplementación
+
+La alternativa tentadora era reescribir las métricas en pandas o en otro motor SQL, y rompe «una definición, dos front-ends». Se midió antes de elegir ([plan-experiments](evidence/018/plan-experiments/README.md)):
+
+| Opción | Resultado con el `dashboard.sql` de la 017 |
+|--------|--------------------------------------------|
+| DuckDB 2.0.1 | 16 de 19 consultas idénticas; fallan 3 por `to_char`, que no tiene; exigiría una capa de compatibilidad |
+| **PostgreSQL embebido (`pgserver` 0.1.4, PostgreSQL 16.2)** | **19 de 19 idénticas, sin tocar el SQL**; arranque ≈ 4 s, como root y como usuario sin privilegios con 512 MiB |
+
+La hora de referencia se resuelve con una función `now()` en un esquema `snap` colocado **delante de `pg_catalog`** en el `search_path`, sin modificar el SQL; cualquier otra fuente de tiempo en una consulta daría resultados distintos y las pruebas de paridad (con datos en junio de 2026, meses antes de la hora real) la detectan. Cada conexión lee con un rol de solo lectura y en una transacción de solo lectura.
+
+**Riesgo asumido**: `pgserver` no se publica desde 2024-06-08, no tiene rueda para Python 3.13 y no estaba probado en Colab ni en Streamlit Cloud (spike S17). Plan B: el PostgreSQL del sistema (`apt`); el arranque está aislado en una sola función de `dashboard/engine.py`.
+
+### Parámetros y filtrado cruzado
+
+Las cinco consultas de la vista 1 admiten **variables de sesión opcionales** `dash.*` (ventana de 24 h, 7 o 30 días, final de la ventana, magnitud mínima, país, selección de una hora o un día e intervalo de magnitud), siempre como valores enlazados. **Sin ninguna, dan exactamente los resultados de la 017** (19 de 19 contra la base de la nube); con filtros, 0 discrepancias en 13 combinaciones frente a recuentos independientes ([s1](evidence/018/s1-defaults-unchanged.md)). **Cada reparto ignora el filtro de su propia dimensión** (tras elegir un país, el gráfico por país sigue mostrando todos), y la comparación con 2025 conserva su umbral fijo de M ≥ 4 en los dos periodos y dice «no disponible» con una selección de ventana.
+
+### Cobertura: lo que la instantánea no puede decir
+
+Los datos no son homogéneos: el catálogo se cargó con M ≥ 4 y solo el feed en vivo trae magnitudes menores, y solo mientras el equipo está encendido (el feed mira 24 horas atrás). Una consulta nueva, `phenomenon-coverage`, marca cada día como completo o no con una regla exacta: un suceso a la hora `t` solo lo captura el feed si hay una consulta correcta en `[t, t + 24 h]`. Con ella, **de los 18 días desde que existe el feed solo 7 tenían cobertura completa de las magnitudes menores de 4** (15, 16, 17, 20, 21, 22 y 28 de noviembre), y los días 24 a 26 no tienen ni un evento. El control temporal del panel **marca** esos días (rayado y una nota) en lugar de limitarlos, porque la 017 ya contaba con ellos sin saberlo: «caída de actividad» y «equipo apagado» no se distinguían.
+
+Una revisión visual encontró un defecto de la regla: el tramo posterior a la última consulta se contaba siempre como hueco, así que el día en curso salía sin cobertura aunque el feed llevase horas vivo. Ahora solo cuenta si la última consulta correcta tiene más de 24 h; con eso, la instantánea del 2026-12-02 tiene **8 días** con cobertura completa (se suma el 2 de diciembre). Otro defecto se vio solo con 1.000.000 de filas: PostgreSQL recalculaba el CTE de huecos una vez por día y la consulta pasaba de 10 minutos; con `MATERIALIZED` mide 1,0 s ([dashboard-benchmark.md](evidence/018/dashboard-benchmark.md)). Con la medición, ninguna consulta nueva justifica un índice: `phenomenon-coverage` y `filter-countries` leen toda su tabla por diseño (×1,0 con índice) y se conserva el de `extraction` de la 017 (×523 en `pipeline-cycles`).
+
+### El cuaderno y el panel
+
+- **Cuaderno** ([notebooks/02-dashboard.ipynb](../notebooks/02-dashboard.ipynb)): una celda de origen elige el modo. Con las variables de la base, el modo de la 017; sin ellas, el modo instantánea: clona una **etiqueta fija** del repositorio (`dashboard-colab-1`, que no se mueve una vez publicada), instala dependencias fijadas, descarga y verifica la instantánea, y declara en cada vista de dónde salen los datos y su antigüedad. Las celdas de las vistas no cambian. Se versiona **sin salidas**: el de la 017 se había versionado con ellas (5 MB; ahora 34 KB). En un contenedor limpio, sin variables de base y **sin red**, se ejecuta de principio a fin con los KPI iguales a los de `expected.json` ([s8](evidence/018/s8-notebook-snapshot-mode.md)).
+- **Panel** ([streamlit_app/](../streamlit_app/)): tres pestañas con el diseño del cuaderno; los filtros (ventana, magnitud mínima, país), el **clic en una barra** para desglosar, el control temporal y el aviso del principio VII («periodo incompleto; no es una predicción»). Sin entrada libre, sin celdas, sin SQL, sin rutas y sin trazas (los errores salen en español y genéricos). En local con la instantánea real: arranque en frío 3,1 s (7,6 s con el motor recién arrancado) y entre 0,7 y 1,0 s por interacción ([s13](evidence/018/s13-timings-local.md)). La reproducción automática queda desactivada hasta medirla en el alojamiento.
+- **Revisión visual**: capturas con Chrome sin interfaz de cada vista y de cada estado. Encontraron cinco defectos que las comprobaciones automáticas no ven: un valor tapado por una barra, un eje sin números, un título que desaparecía, una lista mal sangrada y un texto en inglés ([s10-s11](evidence/018/s10-s11-panel-local.md)).
+
+### La enmienda 2.3.0 de la constitución
+
+Alojar el panel fuera choca con «el backend es local y no se lleva a ningún servicio en la nube». Se enmendó la constitución (versión **2.3.0**, aprobada por la autora el 2026-12-02 antes de cualquier despliegue: [s16](evidence/018/s16-amendment-approval.md)): Streamlit y Google Colab pasan a ser componentes permitidos y se añade una **segunda excepción acotada** al límite de servicios cloud, para un servicio gratuito que aloje **únicamente** el panel, sin credenciales, sin conexión a base, broker ni API, con solo la instantánea pública y sin entrada libre. Los principios I (solo la API sale por el túnel; la base, el broker y el Jupyter propio no se publican nunca) y VI (sin sintéticos ni reproducción) quedan intactos.
+
+### Qué se comprobó y qué queda en manos de la autora
+
+| Comprobación | Resultado |
+|--------------|-----------|
+| 19 consultas de la 017 sin parámetros; filtros; cobertura | idénticas; 0 discrepancias ([s1](evidence/018/s1-defaults-unchanged.md)) |
+| Paridad base–instantánea con datos conocidos y con datos reales | 24 pruebas; 22 de 22 con datos reales ([s5](evidence/018/s5-parity-real.md), [s6-s7](evidence/018/s6-s7-engine-parity.md)) |
+| Un cambio deliberado (`current_timestamp`) | la primera prueba de paridad **no** lo detectaba; se añadieron valores absolutos y ahora falla |
+| Sin regresión: cuaderno de la 017, exposición de puertos, Compose | idénticos salvo el volumen `./dashboard` de `jupyter` ([s14](evidence/018/s14-no-regression.md)) |
+| Revisión del repositorio público | 0 coincidencias de contraseñas, tokens y direcciones en la rama, en el historial y en la instantánea ([s15](evidence/018/s15-public-repo.md)) |
+
+**Pendiente de la autora** (no se cierra por inferencia): ejecutar el cuaderno en una sesión nueva de Colab (S9), desplegar el panel en Streamlit Community Cloud y comprobar el clic, el control temporal y los tiempos en el alojamiento (S12, S13, S19), y las acciones hacia el exterior: subir la rama, crear la etiqueta `dashboard-colab-1`, el release `snapshot-latest` y el spike del motor en el alojamiento (S17, S18, S20). El nombre de la cuenta de administración de la máquina remota no se escribe en ningún fichero y su búsqueda se pasa en la línea de órdenes.
 
 ## Análisis y conclusiones (spec 008)
 

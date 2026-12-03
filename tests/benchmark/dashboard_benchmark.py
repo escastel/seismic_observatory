@@ -1,4 +1,4 @@
-"""Cost benchmark of the dashboard queries (spec 017, research.md R10, quickstart Q16).
+"""Cost benchmark of the dashboard queries (spec 017, research.md R10, quickstart Q16; extended in spec 018).
 
     docker compose -f compose.yaml -f compose.dev.yaml run --rm tests \
         python -m tests.benchmark.dashboard_benchmark [--sizes 10000 100000 1000000]
@@ -10,8 +10,11 @@ JSON) runs after one warm-up run, and "bench" dropped at the end, also on failur
 bench.event_current, event_version, extraction and quarantine are created with
 CREATE TABLE ... (LIKE core.<t> INCLUDING ALL), so they carry the indexes that
 exist today: the "without new index" measurement is the current state of the model.
-The 19 queries of db/queries/dashboard.sql are rewritten from core.<t> to bench.<t>
+The 22 queries of db/queries/dashboard.sql are rewritten from core.<t> to bench.<t>
 for those four tables only; dim_country and dim_date are read from core.
+phenomenon-summary is measured twice: with the default session (no dash.* variables)
+and with PARAM_VARIANTS (dash.window_hours=720, dash.min_mag=4, one country taken from
+the loaded data), set with set_config(..., false) on the connection.
 
 Index rule, fixed before measuring: a query is a candidate when, at the largest size,
 its plan has a Seq Scan on a table of more than 100 000 rows AND it takes more than
@@ -48,12 +51,21 @@ from tests.benchmark.index_benchmark import (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 QUERIES_FILE = REPO_ROOT / "db" / "queries" / "dashboard.sql"
-EVIDENCE_DIR = REPO_ROOT / "docs" / "evidence" / "017"
+EVIDENCE_DIR = REPO_ROOT / "docs" / "evidence" / "018"   # the 017 evidence is not overwritten
 SCHEMA = "bench"
 SIZES = (10_000, 100_000, 1_000_000)
 TABLES = ("event_current", "event_version", "extraction", "quarantine")
 SEQ_SCAN_ROWS = 100_000   # candidate rule: Seq Scan on a table of more than this many rows
 SLOW_MS = 50.0            # candidate rule: and slower than this at the largest size
+EXPECTED_QUERIES = 22
+# Extra measurements: "<query>@<label>" runs <query> with these dash.* session variables.
+# A None value is replaced at run time by the country with most events in bench.event_current.
+PARAM_VARIANTS = {
+    "phenomenon-summary@720h-m4-country": (
+        "phenomenon-summary",
+        {"dash.window_hours": "720", "dash.min_mag": "4", "dash.country": None},
+    ),
+}
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "postgres"}
 
 
@@ -124,6 +136,10 @@ def load_queries() -> dict[str, str]:
         queries[name.strip()] = pattern.sub(rf"{SCHEMA}.\1", statement)
     if not queries:
         raise SystemExit(f"No '-- name:' queries found in {QUERIES_FILE}")
+    if len(queries) != EXPECTED_QUERIES:
+        raise SystemExit(f"Expected {EXPECTED_QUERIES} queries in {QUERIES_FILE}, found {len(queries)}")
+    for variant, (base, _) in PARAM_VARIANTS.items():
+        queries[variant] = queries[base]
     return queries
 
 
@@ -313,12 +329,25 @@ def run_size(conn: psycopg.Connection, size: int, queries: dict[str, str]) -> tu
     rows = load(conn, size)
     print(f"[{size:>9,}] loaded in {time.monotonic() - started:.1f} s; rows {rows}", flush=True)
     results: list[Measurement] = []
+    country = conn.execute(
+        f"SELECT country_id FROM {SCHEMA}.event_current WHERE country_id IS NOT NULL "
+        "GROUP BY country_id ORDER BY count(*) DESC, country_id LIMIT 1"
+    ).fetchone()[0]
+
+    def set_params(name: str) -> None:
+        # Session-level (is_local = false) so the value survives each autocommit statement.
+        settings = PARAM_VARIANTS[name][1] if name in PARAM_VARIANTS else {}
+        for key in ("dash.window_hours", "dash.min_mag", "dash.country"):
+            value = settings.get(key, "") if name in PARAM_VARIANTS else ""
+            conn.execute("SELECT set_config(%s, %s, false)", (key, country if key in settings and value is None else value))
 
     def run_all(index: str | None, only_tables: set[str] | None, index_bytes: int | None = None) -> None:
         for name, sql in queries.items():
             if only_tables is not None and not (tables_of(sql) & only_tables):
                 continue
+            set_params(name)
             median, times, hit, read, nodes, scans = measure(conn, sql, rows)
+            set_params("")
             results.append(Measurement(size, name, index, median, times, hit, read, nodes, scans, index_bytes))
             print(
                 f"[{size:>9,}] {name:<30} {index or 'current indexes':<38} {median:10.3f} ms  "
@@ -413,7 +442,7 @@ def markdown(env: dict[str, str], meta: dict[int, dict], results: list[Measureme
         "1. Se crea el esquema desechable `bench` con `CREATE TABLE bench.<t> (LIKE core.<t> INCLUDING ALL)` para "
         "`event_current`, `event_version`, `extraction` y `quarantine`; así hereda los índices que existen hoy y "
         "«sin índice nuevo» es el estado actual del modelo.",
-        "2. Las 19 consultas de `db/queries/dashboard.sql` se reescriben de `core.<tabla>` a `bench.<tabla>` solo para "
+        "2. Las 22 consultas de `db/queries/dashboard.sql` se reescriben de `core.<tabla>` a `bench.<tabla>` solo para "
         "esas cuatro tablas; `dim_country` y `dim_date` se leen de `core`.",
         "3. Para cada tamaño (" + ", ".join(integer(s) for s in sorted(meta)) + " eventos) se cargan datos sintéticos "
         "generados en SQL, con el último dato en el instante de arranque de la carga: un evento y una consulta del "

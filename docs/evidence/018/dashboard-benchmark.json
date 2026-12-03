@@ -1,0 +1,5183 @@
+{
+  "environment": {
+    "date_utc": "2026-12-02T23:23:03Z",
+    "postgres": "PostgreSQL 16.4 (Debian 16.4-1.pgdg120+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14) 12.2.0, 64-bit",
+    "shared_buffers": "128MB",
+    "work_mem": "4MB",
+    "client": "Linux 6.18.58.1-microsoft-standard-WSL2 x86_64, Python 3.11.10",
+    "cpus": "12",
+    "memory": "7.6 GiB",
+    "host_note": ""
+  },
+  "sizes": {
+    "10000": {
+      "rows": {
+        "event_current": 10000,
+        "event_version": 10209,
+        "extraction": 10000,
+        "quarantine": 10
+      },
+      "storage": {
+        "event_current": {
+          "total_bytes": 3194880,
+          "heap_bytes": 1679360,
+          "indexes": {
+            "event_current_country_id_event_time_idx": 335872,
+            "event_current_event_time_idx": 245760,
+            "event_current_magnitude_event_time_idx": 335872,
+            "event_current_pkey": 557056
+          }
+        },
+        "event_version": {
+          "total_bytes": 5701632,
+          "heap_bytes": 4923392,
+          "indexes": {
+            "event_version_pkey": 737280
+          }
+        },
+        "extraction": {
+          "total_bytes": 2211840,
+          "heap_bytes": 1679360,
+          "indexes": {
+            "extraction_pkey": 245760,
+            "extraction_requested_at_idx": 245760
+          }
+        },
+        "quarantine": {
+          "total_bytes": 81920,
+          "heap_bytes": 8192,
+          "indexes": {
+            "quarantine_kafka_topic_kafka_partition_kafka_offset_key": 16384,
+            "quarantine_pkey": 16384
+          }
+        }
+      }
+    },
+    "100000": {
+      "rows": {
+        "event_current": 100000,
+        "event_version": 101982,
+        "extraction": 100000,
+        "quarantine": 100
+      },
+      "storage": {
+        "event_current": {
+          "total_bytes": 30916608,
+          "heap_bytes": 16719872,
+          "indexes": {
+            "event_current_country_id_event_time_idx": 3178496,
+            "event_current_event_time_idx": 2260992,
+            "event_current_magnitude_event_time_idx": 3178496,
+            "event_current_pkey": 5537792
+          }
+        },
+        "event_version": {
+          "total_bytes": 59047936,
+          "heap_bytes": 51912704,
+          "indexes": {
+            "event_version_pkey": 7086080
+          }
+        },
+        "extraction": {
+          "total_bytes": 21282816,
+          "heap_bytes": 16719872,
+          "indexes": {
+            "extraction_pkey": 2260992,
+            "extraction_requested_at_idx": 2260992
+          }
+        },
+        "quarantine": {
+          "total_bytes": 98304,
+          "heap_bytes": 24576,
+          "indexes": {
+            "quarantine_kafka_topic_kafka_partition_kafka_offset_key": 16384,
+            "quarantine_pkey": 16384
+          }
+        }
+      }
+    },
+    "1000000": {
+      "rows": {
+        "event_current": 1000000,
+        "event_version": 1020216,
+        "extraction": 1000000,
+        "quarantine": 1000
+      },
+      "storage": {
+        "event_current": {
+          "total_bytes": 311312384,
+          "heap_bytes": 171458560,
+          "indexes": {
+            "event_current_country_id_event_time_idx": 31563776,
+            "event_current_event_time_idx": 22487040,
+            "event_current_magnitude_event_time_idx": 31563776,
+            "event_current_pkey": 54157312
+          }
+        },
+        "event_version": {
+          "total_bytes": 593534976,
+          "heap_bytes": 522043392,
+          "indexes": {
+            "event_version_pkey": 71319552
+          }
+        },
+        "extraction": {
+          "total_bytes": 212246528,
+          "heap_bytes": 167190528,
+          "indexes": {
+            "extraction_pkey": 22487040,
+            "extraction_requested_at_idx": 22487040
+          }
+        },
+        "quarantine": {
+          "total_bytes": 327680,
+          "heap_bytes": 180224,
+          "indexes": {
+            "quarantine_kafka_topic_kafka_partition_kafka_offset_key": 65536,
+            "quarantine_pkey": 40960
+          }
+        }
+      }
+    }
+  },
+  "results": [
+    {
+      "size": 10000,
+      "query": "phenomenon-summary",
+      "index": null,
+      "median_ms": 0.89,
+      "runs_ms": [
+        0.904,
+        0.894,
+        0.878,
+        0.867,
+        0.89
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-vs-2025",
+      "index": null,
+      "median_ms": 0.049,
+      "runs_ms": [
+        0.056,
+        0.05,
+        0.048,
+        0.047,
+        0.049
+      ],
+      "shared_hit": 4,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-hourly",
+      "index": null,
+      "median_ms": 3.372,
+      "runs_ms": [
+        3.495,
+        3.34,
+        3.525,
+        3.372,
+        3.292
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Function Scan",
+        "Materialize",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-daily",
+      "index": null,
+      "median_ms": 1.068,
+      "runs_ms": [
+        1.068,
+        1.098,
+        1.009,
+        1.098,
+        1.012
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Function Scan",
+        "Materialize",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-by-country",
+      "index": null,
+      "median_ms": 0.853,
+      "runs_ms": [
+        0.939,
+        0.853,
+        0.851,
+        0.856,
+        0.848
+      ],
+      "shared_hit": 38,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx",
+        "WindowAgg",
+        "Sort",
+        "CTE Scan",
+        "CTE Scan",
+        "WindowAgg",
+        "Sort",
+        "Result",
+        "Append",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Result"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-magnitude-bins",
+      "index": null,
+      "median_ms": 0.767,
+      "runs_ms": [
+        0.837,
+        0.767,
+        0.772,
+        0.761,
+        0.731
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-coverage",
+      "index": null,
+      "median_ms": 9.407,
+      "runs_ms": [
+        9.278,
+        9.767,
+        9.407,
+        9.461,
+        9.171
+      ],
+      "shared_hit": 413,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Seq Scan",
+        "Result",
+        "Append",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "Aggregate",
+        "Seq Scan",
+        "Result",
+        "Limit",
+        "Index Scan using event_current_event_time_idx",
+        "Function Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 10000
+        },
+        {
+          "table": "extraction",
+          "rows": 10000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "filter-countries",
+      "index": null,
+      "median_ms": 4.499,
+      "runs_ms": [
+        4.499,
+        4.756,
+        4.642,
+        4.426,
+        4.389
+      ],
+      "shared_hit": 207,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 10000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-freshness",
+      "index": null,
+      "median_ms": 0.018,
+      "runs_ms": [
+        0.026,
+        0.023,
+        0.018,
+        0.017,
+        0.017
+      ],
+      "shared_hit": 3,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Result",
+        "Limit",
+        "Index Scan using extraction_requested_at_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-cycles",
+      "index": null,
+      "median_ms": 1.532,
+      "runs_ms": [
+        1.732,
+        1.532,
+        1.503,
+        1.586,
+        1.478
+      ],
+      "shared_hit": 205,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Result",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Seq Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 10000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-cycles-hourly",
+      "index": null,
+      "median_ms": 18.497,
+      "runs_ms": [
+        18.295,
+        18.503,
+        18.612,
+        18.497,
+        18.18
+      ],
+      "shared_hit": 205,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Nested Loop",
+        "Function Scan",
+        "Materialize",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 10000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-failures",
+      "index": null,
+      "median_ms": 0.838,
+      "runs_ms": [
+        0.959,
+        0.838,
+        0.84,
+        0.831,
+        0.79
+      ],
+      "shared_hit": 205,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "Result",
+        "Aggregate",
+        "Sort",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 10000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-ingestion-delay",
+      "index": null,
+      "median_ms": 6.949,
+      "runs_ms": [
+        7.257,
+        7.324,
+        6.654,
+        6.898,
+        6.949
+      ],
+      "shared_hit": 241,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Result",
+        "WindowAgg",
+        "Sort",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Seq Scan",
+        "Nested Loop",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "WindowAgg",
+        "Sort",
+        "Result",
+        "Append",
+        "CTE Scan",
+        "Subquery Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 10000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-request-duration",
+      "index": null,
+      "median_ms": 2.195,
+      "runs_ms": [
+        2.363,
+        2.259,
+        2.195,
+        2.071,
+        2.056
+      ],
+      "shared_hit": 205,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 10000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-retries",
+      "index": null,
+      "median_ms": 2.25,
+      "runs_ms": [
+        2.345,
+        2.318,
+        2.25,
+        2.213,
+        2.201
+      ],
+      "shared_hit": 205,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 10000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-new-quarantine",
+      "index": null,
+      "median_ms": 0.016,
+      "runs_ms": [
+        0.019,
+        0.018,
+        0.016,
+        0.015,
+        0.016
+      ],
+      "shared_hit": 1,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "quarantine",
+          "rows": 10
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "source-depth-10km",
+      "index": null,
+      "median_ms": 0.038,
+      "runs_ms": [
+        0.05,
+        0.038,
+        0.036,
+        0.036,
+        0.038
+      ],
+      "shared_hit": 4,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Aggregate",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan",
+        "Aggregate",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "source-missing-magnitude",
+      "index": null,
+      "median_ms": 2.826,
+      "runs_ms": [
+        2.963,
+        2.826,
+        2.648,
+        2.62,
+        2.888
+      ],
+      "shared_hit": 201,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Index Scan using event_current_event_time_idx",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "source-revised",
+      "index": null,
+      "median_ms": 6.368,
+      "runs_ms": [
+        6.303,
+        6.539,
+        6.6,
+        6.368,
+        5.975
+      ],
+      "shared_hit": 291,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Hash Join",
+        "Aggregate",
+        "Index Only Scan using event_version_pkey",
+        "Hash",
+        "Index Scan using event_current_event_time_idx",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "source-negative-depth",
+      "index": null,
+      "median_ms": 2.774,
+      "runs_ms": [
+        2.924,
+        2.886,
+        2.774,
+        2.717,
+        2.723
+      ],
+      "shared_hit": 201,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Index Scan using event_current_event_time_idx",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "source-mag-types",
+      "index": null,
+      "median_ms": 2.29,
+      "runs_ms": [
+        2.327,
+        2.29,
+        2.291,
+        2.203,
+        2.286
+      ],
+      "shared_hit": 201,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Index Scan using event_current_event_time_idx",
+        "Aggregate",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "source-depth-10km-by-magnitude",
+      "index": null,
+      "median_ms": 2.81,
+      "runs_ms": [
+        2.996,
+        2.733,
+        2.942,
+        2.81,
+        2.789
+      ],
+      "shared_hit": 205,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Merge Join",
+        "Sort",
+        "Values Scan",
+        "Sort",
+        "Subquery Scan",
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 10000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-summary@720h-m4-country",
+      "index": null,
+      "median_ms": 5.514,
+      "runs_ms": [
+        5.514,
+        5.181,
+        5.63,
+        5.511,
+        5.582
+      ],
+      "shared_hit": 201,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-coverage",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 8.697,
+      "runs_ms": [
+        8.47,
+        8.697,
+        8.817,
+        8.78,
+        8.593
+      ],
+      "shared_hit": 259,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Seq Scan",
+        "Result",
+        "Append",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "Aggregate",
+        "Index Scan using ix_bench_extraction_spr",
+        "Result",
+        "Limit",
+        "Index Scan using event_current_event_time_idx",
+        "Function Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 10000
+        }
+      ],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-freshness",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.015,
+      "runs_ms": [
+        0.022,
+        0.019,
+        0.015,
+        0.015,
+        0.013
+      ],
+      "shared_hit": 3,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Result",
+        "Limit",
+        "Index Scan using extraction_requested_at_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-cycles",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.303,
+      "runs_ms": [
+        0.311,
+        0.395,
+        0.3,
+        0.299,
+        0.303
+      ],
+      "shared_hit": 10,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Result",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Only Scan using ix_bench_extraction_spr",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-cycles-hourly",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.614,
+      "runs_ms": [
+        0.614,
+        0.669,
+        0.59,
+        0.649,
+        0.581
+      ],
+      "shared_hit": 108,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Nested Loop",
+        "Function Scan",
+        "Index Scan using ix_bench_extraction_spr"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-failures",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.294,
+      "runs_ms": [
+        0.294,
+        0.277,
+        0.273,
+        0.306,
+        0.297
+      ],
+      "shared_hit": 39,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "Result",
+        "Aggregate",
+        "Sort",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan using ix_bench_extraction_spr"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-ingestion-delay",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 5.495,
+      "runs_ms": [
+        5.427,
+        5.495,
+        7.33,
+        5.44,
+        5.696
+      ],
+      "shared_hit": 46,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Result",
+        "WindowAgg",
+        "Sort",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Index Only Scan using ix_bench_extraction_spr",
+        "Nested Loop",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "WindowAgg",
+        "Sort",
+        "Result",
+        "Append",
+        "CTE Scan",
+        "Subquery Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-request-duration",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.384,
+      "runs_ms": [
+        0.384,
+        0.385,
+        0.433,
+        0.345,
+        0.322
+      ],
+      "shared_hit": 39,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan using ix_bench_extraction_spr"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-retries",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.308,
+      "runs_ms": [
+        0.374,
+        0.317,
+        0.308,
+        0.304,
+        0.306
+      ],
+      "shared_hit": 39,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan using ix_bench_extraction_spr"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-summary",
+      "index": "event_current_source_event_time",
+      "median_ms": 1.177,
+      "runs_ms": [
+        1.173,
+        1.716,
+        1.07,
+        1.466,
+        1.177
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-vs-2025",
+      "index": "event_current_source_event_time",
+      "median_ms": 0.078,
+      "runs_ms": [
+        0.109,
+        0.078,
+        0.067,
+        0.067,
+        0.103
+      ],
+      "shared_hit": 4,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-hourly",
+      "index": "event_current_source_event_time",
+      "median_ms": 3.948,
+      "runs_ms": [
+        3.779,
+        4.888,
+        3.948,
+        4.274,
+        3.607
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Function Scan",
+        "Materialize",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-daily",
+      "index": "event_current_source_event_time",
+      "median_ms": 1.072,
+      "runs_ms": [
+        1.145,
+        1.059,
+        1.072,
+        1.039,
+        1.104
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Function Scan",
+        "Materialize",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-by-country",
+      "index": "event_current_source_event_time",
+      "median_ms": 0.83,
+      "runs_ms": [
+        0.83,
+        0.782,
+        0.796,
+        0.845,
+        0.853
+      ],
+      "shared_hit": 38,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx",
+        "WindowAgg",
+        "Sort",
+        "CTE Scan",
+        "CTE Scan",
+        "WindowAgg",
+        "Sort",
+        "Result",
+        "Append",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Result"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-magnitude-bins",
+      "index": "event_current_source_event_time",
+      "median_ms": 0.735,
+      "runs_ms": [
+        0.735,
+        0.737,
+        0.745,
+        0.714,
+        0.717
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-coverage",
+      "index": "event_current_source_event_time",
+      "median_ms": 9.083,
+      "runs_ms": [
+        9.341,
+        8.994,
+        9.654,
+        9.083,
+        8.969
+      ],
+      "shared_hit": 413,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Seq Scan",
+        "Result",
+        "Append",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "Aggregate",
+        "Seq Scan",
+        "Result",
+        "Limit",
+        "Index Scan using event_current_event_time_idx",
+        "Function Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 10000
+        },
+        {
+          "table": "extraction",
+          "rows": 10000
+        }
+      ],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "filter-countries",
+      "index": "event_current_source_event_time",
+      "median_ms": 4.604,
+      "runs_ms": [
+        4.97,
+        4.606,
+        4.604,
+        4.387,
+        4.556
+      ],
+      "shared_hit": 207,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 10000
+        }
+      ],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-ingestion-delay",
+      "index": "event_current_source_event_time",
+      "median_ms": 7.336,
+      "runs_ms": [
+        7.558,
+        7.497,
+        7.336,
+        6.85,
+        7.331
+      ],
+      "shared_hit": 241,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Result",
+        "WindowAgg",
+        "Sort",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Seq Scan",
+        "Nested Loop",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "WindowAgg",
+        "Sort",
+        "Result",
+        "Append",
+        "CTE Scan",
+        "Subquery Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 10000
+        }
+      ],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "source-depth-10km",
+      "index": "event_current_source_event_time",
+      "median_ms": 0.045,
+      "runs_ms": [
+        0.045,
+        0.053,
+        0.048,
+        0.042,
+        0.041
+      ],
+      "shared_hit": 4,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Aggregate",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan",
+        "Aggregate",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "source-missing-magnitude",
+      "index": "event_current_source_event_time",
+      "median_ms": 1.624,
+      "runs_ms": [
+        1.673,
+        1.629,
+        1.605,
+        1.624,
+        1.574
+      ],
+      "shared_hit": 44,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan using ix_bench_event_current_set",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "source-revised",
+      "index": "event_current_source_event_time",
+      "median_ms": 4.674,
+      "runs_ms": [
+        4.59,
+        4.492,
+        4.775,
+        4.674,
+        4.697
+      ],
+      "shared_hit": 134,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Hash Join",
+        "Aggregate",
+        "Index Only Scan using event_version_pkey",
+        "Hash",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan using ix_bench_event_current_set",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "source-negative-depth",
+      "index": "event_current_source_event_time",
+      "median_ms": 1.652,
+      "runs_ms": [
+        1.681,
+        1.613,
+        1.638,
+        1.712,
+        1.652
+      ],
+      "shared_hit": 44,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan using ix_bench_event_current_set",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "source-mag-types",
+      "index": "event_current_source_event_time",
+      "median_ms": 1.241,
+      "runs_ms": [
+        1.287,
+        1.241,
+        1.221,
+        1.285,
+        1.218
+      ],
+      "shared_hit": 44,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan using ix_bench_event_current_set",
+        "Aggregate",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "source-depth-10km-by-magnitude",
+      "index": "event_current_source_event_time",
+      "median_ms": 2.826,
+      "runs_ms": [
+        2.966,
+        2.826,
+        2.823,
+        2.814,
+        3.082
+      ],
+      "shared_hit": 205,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Merge Join",
+        "Sort",
+        "Values Scan",
+        "Sort",
+        "Subquery Scan",
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 10000
+        }
+      ],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "phenomenon-summary@720h-m4-country",
+      "index": "event_current_source_event_time",
+      "median_ms": 5.843,
+      "runs_ms": [
+        5.843,
+        5.827,
+        5.887,
+        5.888,
+        5.767
+      ],
+      "shared_hit": 201,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 425984
+    },
+    {
+      "size": 10000,
+      "query": "pipeline-new-quarantine",
+      "index": "quarantine_quarantined_at",
+      "median_ms": 0.02,
+      "runs_ms": [
+        0.02,
+        0.022,
+        0.015,
+        0.026,
+        0.018
+      ],
+      "shared_hit": 1,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "quarantine",
+          "rows": 10
+        }
+      ],
+      "index_bytes": 16384
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-summary",
+      "index": null,
+      "median_ms": 0.955,
+      "runs_ms": [
+        1.139,
+        0.954,
+        0.955,
+        0.944,
+        0.999
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-vs-2025",
+      "index": null,
+      "median_ms": 0.049,
+      "runs_ms": [
+        0.053,
+        0.048,
+        0.049,
+        0.048,
+        0.049
+      ],
+      "shared_hit": 6,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-hourly",
+      "index": null,
+      "median_ms": 3.52,
+      "runs_ms": [
+        3.52,
+        3.719,
+        3.662,
+        3.423,
+        3.336
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Function Scan",
+        "Materialize",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-daily",
+      "index": null,
+      "median_ms": 1.106,
+      "runs_ms": [
+        1.281,
+        1.142,
+        1.064,
+        1.106,
+        1.055
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Function Scan",
+        "Materialize",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-by-country",
+      "index": null,
+      "median_ms": 0.877,
+      "runs_ms": [
+        0.871,
+        0.875,
+        1.087,
+        0.916,
+        0.877
+      ],
+      "shared_hit": 38,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx",
+        "WindowAgg",
+        "Sort",
+        "CTE Scan",
+        "CTE Scan",
+        "WindowAgg",
+        "Sort",
+        "Result",
+        "Append",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Result"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-magnitude-bins",
+      "index": null,
+      "median_ms": 0.791,
+      "runs_ms": [
+        0.842,
+        0.839,
+        0.769,
+        0.77,
+        0.791
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-coverage",
+      "index": null,
+      "median_ms": 95.567,
+      "runs_ms": [
+        95.567,
+        93.303,
+        93.843,
+        96.511,
+        97.914
+      ],
+      "shared_hit": 4085,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Seq Scan",
+        "Result",
+        "Append",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "Aggregate",
+        "Seq Scan",
+        "Result",
+        "Limit",
+        "Index Scan using event_current_event_time_idx",
+        "Function Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 100000
+        },
+        {
+          "table": "extraction",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "filter-countries",
+      "index": null,
+      "median_ms": 31.834,
+      "runs_ms": [
+        31.834,
+        33.425,
+        31.765,
+        30.132,
+        36.352
+      ],
+      "shared_hit": 2056,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Gather Merge",
+        "Sort",
+        "Aggregate",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-freshness",
+      "index": null,
+      "median_ms": 0.017,
+      "runs_ms": [
+        0.024,
+        0.017,
+        0.015,
+        0.015,
+        0.017
+      ],
+      "shared_hit": 3,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Result",
+        "Limit",
+        "Index Scan using extraction_requested_at_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-cycles",
+      "index": null,
+      "median_ms": 15.382,
+      "runs_ms": [
+        15.622,
+        15.599,
+        15.257,
+        15.382,
+        14.675
+      ],
+      "shared_hit": 2041,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Result",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Seq Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-cycles-hourly",
+      "index": null,
+      "median_ms": 308.761,
+      "runs_ms": [
+        305.532,
+        302.183,
+        308.761,
+        340.554,
+        376.171
+      ],
+      "shared_hit": 2041,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Nested Loop",
+        "Function Scan",
+        "Materialize",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-failures",
+      "index": null,
+      "median_ms": 23.966,
+      "runs_ms": [
+        20.17,
+        22.2,
+        31.002,
+        31.449,
+        23.966
+      ],
+      "shared_hit": 2041,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "Result",
+        "Aggregate",
+        "Sort",
+        "Gather",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-ingestion-delay",
+      "index": null,
+      "median_ms": 29.095,
+      "runs_ms": [
+        29.387,
+        29.095,
+        30.796,
+        28.715,
+        27.772
+      ],
+      "shared_hit": 2076,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Result",
+        "WindowAgg",
+        "Sort",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Seq Scan",
+        "Nested Loop",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "WindowAgg",
+        "Sort",
+        "Result",
+        "Append",
+        "CTE Scan",
+        "Subquery Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-request-duration",
+      "index": null,
+      "median_ms": 23.329,
+      "runs_ms": [
+        24.729,
+        25.606,
+        23.329,
+        22.701,
+        21.627
+      ],
+      "shared_hit": 2041,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Gather",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-retries",
+      "index": null,
+      "median_ms": 22.334,
+      "runs_ms": [
+        22.01,
+        22.443,
+        22.593,
+        22.334,
+        21.858
+      ],
+      "shared_hit": 2041,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Gather",
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-new-quarantine",
+      "index": null,
+      "median_ms": 0.031,
+      "runs_ms": [
+        0.036,
+        0.031,
+        0.041,
+        0.029,
+        0.029
+      ],
+      "shared_hit": 3,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "quarantine",
+          "rows": 100
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "source-depth-10km",
+      "index": null,
+      "median_ms": 0.038,
+      "runs_ms": [
+        0.046,
+        0.038,
+        0.038,
+        0.038,
+        0.038
+      ],
+      "shared_hit": 6,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Aggregate",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan",
+        "Aggregate",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "source-missing-magnitude",
+      "index": null,
+      "median_ms": 32.104,
+      "runs_ms": [
+        35.177,
+        31.727,
+        32.104,
+        32.283,
+        31.442
+      ],
+      "shared_hit": 2041,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Gather",
+        "Aggregate",
+        "Seq Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "source-revised",
+      "index": null,
+      "median_ms": 66.242,
+      "runs_ms": [
+        69.099,
+        64.112,
+        70.028,
+        66.242,
+        63.186
+      ],
+      "shared_hit": 3809,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Gather",
+        "Aggregate",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "Aggregate",
+        "Index Only Scan using event_version_pkey",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "source-negative-depth",
+      "index": null,
+      "median_ms": 31.651,
+      "runs_ms": [
+        32.555,
+        31.399,
+        31.527,
+        31.651,
+        31.893
+      ],
+      "shared_hit": 2041,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Gather",
+        "Aggregate",
+        "Seq Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "source-mag-types",
+      "index": null,
+      "median_ms": 30.192,
+      "runs_ms": [
+        28.814,
+        30.192,
+        28.079,
+        31.051,
+        40.356
+      ],
+      "shared_hit": 2049,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Gather Merge",
+        "Sort",
+        "Aggregate",
+        "Seq Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "source-depth-10km-by-magnitude",
+      "index": null,
+      "median_ms": 27.123,
+      "runs_ms": [
+        30.709,
+        28.051,
+        26.842,
+        27.123,
+        26.649
+      ],
+      "shared_hit": 2048,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Merge Join",
+        "Sort",
+        "Values Scan",
+        "Aggregate",
+        "Gather Merge",
+        "Sort",
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-summary@720h-m4-country",
+      "index": null,
+      "median_ms": 28.545,
+      "runs_ms": [
+        28.104,
+        28.545,
+        28.722,
+        28.306,
+        46.123
+      ],
+      "shared_hit": 1003,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-coverage",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 91.491,
+      "runs_ms": [
+        90.885,
+        91.61,
+        91.491,
+        90.357,
+        111.241
+      ],
+      "shared_hit": 2539,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Seq Scan",
+        "Result",
+        "Append",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "Aggregate",
+        "Index Scan using ix_bench_extraction_spr",
+        "Result",
+        "Limit",
+        "Index Scan using event_current_event_time_idx",
+        "Function Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-freshness",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.019,
+      "runs_ms": [
+        0.024,
+        0.018,
+        0.019,
+        0.017,
+        0.02
+      ],
+      "shared_hit": 3,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Result",
+        "Limit",
+        "Index Scan using extraction_requested_at_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-cycles",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.325,
+      "runs_ms": [
+        0.338,
+        0.325,
+        0.341,
+        0.302,
+        0.306
+      ],
+      "shared_hit": 11,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Result",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Only Scan using ix_bench_extraction_spr",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-cycles-hourly",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 7.562,
+      "runs_ms": [
+        7.89,
+        7.576,
+        7.562,
+        7.42,
+        7.307
+      ],
+      "shared_hit": 131,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Nested Loop",
+        "Function Scan",
+        "Index Scan using ix_bench_extraction_spr"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-failures",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.304,
+      "runs_ms": [
+        0.308,
+        0.304,
+        0.301,
+        0.36,
+        0.291
+      ],
+      "shared_hit": 39,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "Result",
+        "Aggregate",
+        "Sort",
+        "Index Scan using ix_bench_extraction_spr"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-ingestion-delay",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 4.992,
+      "runs_ms": [
+        5.289,
+        5.127,
+        4.992,
+        4.987,
+        4.805
+      ],
+      "shared_hit": 46,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Result",
+        "WindowAgg",
+        "Sort",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Index Only Scan using ix_bench_extraction_spr",
+        "Nested Loop",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "WindowAgg",
+        "Sort",
+        "Result",
+        "Append",
+        "CTE Scan",
+        "Subquery Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-request-duration",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.327,
+      "runs_ms": [
+        0.388,
+        0.327,
+        0.326,
+        0.342,
+        0.325
+      ],
+      "shared_hit": 39,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Index Scan using ix_bench_extraction_spr"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-retries",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.314,
+      "runs_ms": [
+        0.314,
+        0.316,
+        0.382,
+        0.305,
+        0.306
+      ],
+      "shared_hit": 39,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Index Scan using ix_bench_extraction_spr"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-summary",
+      "index": "event_current_source_event_time",
+      "median_ms": 1.301,
+      "runs_ms": [
+        1.401,
+        1.301,
+        1.315,
+        1.15,
+        1.085
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-vs-2025",
+      "index": "event_current_source_event_time",
+      "median_ms": 0.105,
+      "runs_ms": [
+        0.104,
+        0.105,
+        0.148,
+        0.159,
+        0.083
+      ],
+      "shared_hit": 6,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-hourly",
+      "index": "event_current_source_event_time",
+      "median_ms": 4.007,
+      "runs_ms": [
+        3.667,
+        5.2,
+        4.007,
+        3.896,
+        4.358
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Function Scan",
+        "Materialize",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-daily",
+      "index": "event_current_source_event_time",
+      "median_ms": 1.421,
+      "runs_ms": [
+        1.771,
+        1.835,
+        1.421,
+        1.301,
+        1.336
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Function Scan",
+        "Materialize",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-by-country",
+      "index": "event_current_source_event_time",
+      "median_ms": 0.992,
+      "runs_ms": [
+        0.992,
+        0.927,
+        0.904,
+        1.018,
+        1.084
+      ],
+      "shared_hit": 38,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx",
+        "WindowAgg",
+        "Sort",
+        "CTE Scan",
+        "CTE Scan",
+        "WindowAgg",
+        "Sort",
+        "Result",
+        "Append",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Result"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-magnitude-bins",
+      "index": "event_current_source_event_time",
+      "median_ms": 0.858,
+      "runs_ms": [
+        0.875,
+        0.802,
+        0.794,
+        0.858,
+        0.893
+      ],
+      "shared_hit": 36,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-coverage",
+      "index": "event_current_source_event_time",
+      "median_ms": 95.802,
+      "runs_ms": [
+        95.027,
+        96.117,
+        95.395,
+        95.802,
+        99.433
+      ],
+      "shared_hit": 4085,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Seq Scan",
+        "Result",
+        "Append",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "Aggregate",
+        "Seq Scan",
+        "Result",
+        "Limit",
+        "Index Scan using event_current_event_time_idx",
+        "Function Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 100000
+        },
+        {
+          "table": "extraction",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "filter-countries",
+      "index": "event_current_source_event_time",
+      "median_ms": 38.023,
+      "runs_ms": [
+        38.555,
+        35.652,
+        36.126,
+        52.355,
+        38.023
+      ],
+      "shared_hit": 2056,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Gather Merge",
+        "Sort",
+        "Aggregate",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-ingestion-delay",
+      "index": "event_current_source_event_time",
+      "median_ms": 27.766,
+      "runs_ms": [
+        27.704,
+        27.766,
+        28.677,
+        27.287,
+        27.806
+      ],
+      "shared_hit": 2076,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Result",
+        "WindowAgg",
+        "Sort",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Seq Scan",
+        "Nested Loop",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "WindowAgg",
+        "Sort",
+        "Result",
+        "Append",
+        "CTE Scan",
+        "Subquery Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "source-depth-10km",
+      "index": "event_current_source_event_time",
+      "median_ms": 0.05,
+      "runs_ms": [
+        0.085,
+        0.045,
+        0.042,
+        0.05,
+        0.05
+      ],
+      "shared_hit": 6,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Aggregate",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan",
+        "Aggregate",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "source-missing-magnitude",
+      "index": "event_current_source_event_time",
+      "median_ms": 29.185,
+      "runs_ms": [
+        34.414,
+        29.185,
+        28.508,
+        34.581,
+        27.657
+      ],
+      "shared_hit": 729,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Gather",
+        "Aggregate",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan using ix_bench_event_current_set",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "source-revised",
+      "index": "event_current_source_event_time",
+      "median_ms": 64.169,
+      "runs_ms": [
+        78.188,
+        64.169,
+        60.009,
+        57.725,
+        70.178
+      ],
+      "shared_hit": 2468,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Gather",
+        "Aggregate",
+        "Hash Join",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan using ix_bench_event_current_set",
+        "Hash",
+        "Aggregate",
+        "Index Only Scan using event_version_pkey",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "source-negative-depth",
+      "index": "event_current_source_event_time",
+      "median_ms": 31.01,
+      "runs_ms": [
+        36.883,
+        27.114,
+        31.01,
+        29.692,
+        31.434
+      ],
+      "shared_hit": 729,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Gather",
+        "Aggregate",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan using ix_bench_event_current_set",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "source-mag-types",
+      "index": "event_current_source_event_time",
+      "median_ms": 22.651,
+      "runs_ms": [
+        23.662,
+        24.72,
+        21.936,
+        21.559,
+        22.651
+      ],
+      "shared_hit": 729,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan using ix_bench_event_current_set",
+        "Aggregate",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "source-depth-10km-by-magnitude",
+      "index": "event_current_source_event_time",
+      "median_ms": 28.296,
+      "runs_ms": [
+        28.296,
+        27.729,
+        27.764,
+        28.704,
+        30.738
+      ],
+      "shared_hit": 2048,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Merge Join",
+        "Sort",
+        "Values Scan",
+        "Aggregate",
+        "Gather Merge",
+        "Sort",
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 100000
+        }
+      ],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "phenomenon-summary@720h-m4-country",
+      "index": "event_current_source_event_time",
+      "median_ms": 29.536,
+      "runs_ms": [
+        29.536,
+        29.162,
+        28.024,
+        30.804,
+        29.638
+      ],
+      "shared_hit": 1003,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 4087808
+    },
+    {
+      "size": 100000,
+      "query": "pipeline-new-quarantine",
+      "index": "quarantine_quarantined_at",
+      "median_ms": 0.03,
+      "runs_ms": [
+        0.04,
+        0.032,
+        0.03,
+        0.029,
+        0.03
+      ],
+      "shared_hit": 3,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "quarantine",
+          "rows": 100
+        }
+      ],
+      "index_bytes": 16384
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-summary",
+      "index": null,
+      "median_ms": 1.07,
+      "runs_ms": [
+        1.177,
+        1.105,
+        1.07,
+        1.059,
+        1.037
+      ],
+      "shared_hit": 37,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-vs-2025",
+      "index": null,
+      "median_ms": 0.063,
+      "runs_ms": [
+        0.065,
+        0.063,
+        0.061,
+        0.063,
+        0.079
+      ],
+      "shared_hit": 6,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-hourly",
+      "index": null,
+      "median_ms": 3.579,
+      "runs_ms": [
+        3.579,
+        3.637,
+        3.68,
+        3.466,
+        3.404
+      ],
+      "shared_hit": 37,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Function Scan",
+        "Materialize",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-daily",
+      "index": null,
+      "median_ms": 1.128,
+      "runs_ms": [
+        1.219,
+        1.128,
+        1.113,
+        1.109,
+        1.148
+      ],
+      "shared_hit": 37,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Function Scan",
+        "Materialize",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-by-country",
+      "index": null,
+      "median_ms": 0.877,
+      "runs_ms": [
+        0.934,
+        0.943,
+        0.871,
+        0.877,
+        0.872
+      ],
+      "shared_hit": 39,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx",
+        "WindowAgg",
+        "Sort",
+        "CTE Scan",
+        "CTE Scan",
+        "WindowAgg",
+        "Sort",
+        "Result",
+        "Append",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Result"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-magnitude-bins",
+      "index": null,
+      "median_ms": 0.812,
+      "runs_ms": [
+        0.812,
+        0.791,
+        0.891,
+        0.794,
+        0.821
+      ],
+      "shared_hit": 37,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-coverage",
+      "index": null,
+      "median_ms": 1023.328,
+      "runs_ms": [
+        1016.543,
+        975.019,
+        1070.22,
+        1023.328,
+        1040.861
+      ],
+      "shared_hit": 11046,
+      "shared_read": 29776,
+      "plan_nodes": [
+        "Sort",
+        "Seq Scan",
+        "Result",
+        "Append",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "Aggregate",
+        "Gather",
+        "Seq Scan",
+        "Result",
+        "Limit",
+        "Index Scan using event_current_event_time_idx",
+        "Function Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 1000000
+        },
+        {
+          "table": "extraction",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "filter-countries",
+      "index": null,
+      "median_ms": 247.275,
+      "runs_ms": [
+        250.265,
+        224.079,
+        236.092,
+        274.833,
+        247.275
+      ],
+      "shared_hit": 605,
+      "shared_read": 20353,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Gather Merge",
+        "Sort",
+        "Aggregate",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-freshness",
+      "index": null,
+      "median_ms": 0.022,
+      "runs_ms": [
+        0.029,
+        0.021,
+        0.022,
+        0.044,
+        0.018
+      ],
+      "shared_hit": 4,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Result",
+        "Limit",
+        "Index Scan using extraction_requested_at_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-cycles",
+      "index": null,
+      "median_ms": 173.642,
+      "runs_ms": [
+        169.015,
+        174.025,
+        169.191,
+        173.642,
+        174.267
+      ],
+      "shared_hit": 5857,
+      "shared_read": 14552,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Result",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Seq Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-cycles-hourly",
+      "index": null,
+      "median_ms": 2402.175,
+      "runs_ms": [
+        2321.246,
+        2291.226,
+        2402.175,
+        2709.922,
+        2643.458
+      ],
+      "shared_hit": 6017,
+      "shared_read": 14392,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Nested Loop",
+        "Function Scan",
+        "Materialize",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-failures",
+      "index": null,
+      "median_ms": 66.818,
+      "runs_ms": [
+        61.389,
+        69.552,
+        66.262,
+        74.766,
+        66.818
+      ],
+      "shared_hit": 6593,
+      "shared_read": 13816,
+      "plan_nodes": [
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "Result",
+        "Aggregate",
+        "Sort",
+        "Gather",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-ingestion-delay",
+      "index": null,
+      "median_ms": 272.115,
+      "runs_ms": [
+        272.115,
+        318.984,
+        261.315,
+        257.585,
+        286.933
+      ],
+      "shared_hit": 6758,
+      "shared_read": 13688,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Result",
+        "WindowAgg",
+        "Sort",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Seq Scan",
+        "Nested Loop",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "WindowAgg",
+        "Sort",
+        "Result",
+        "Append",
+        "CTE Scan",
+        "Subquery Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-request-duration",
+      "index": null,
+      "median_ms": 112.109,
+      "runs_ms": [
+        114.55,
+        110.359,
+        112.109,
+        93.311,
+        126.501
+      ],
+      "shared_hit": 7169,
+      "shared_read": 13240,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Gather",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-retries",
+      "index": null,
+      "median_ms": 105.586,
+      "runs_ms": [
+        105.154,
+        107.993,
+        98.188,
+        118.849,
+        105.586
+      ],
+      "shared_hit": 7937,
+      "shared_read": 12472,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Gather",
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-new-quarantine",
+      "index": null,
+      "median_ms": 0.196,
+      "runs_ms": [
+        0.237,
+        0.229,
+        0.191,
+        0.196,
+        0.182
+      ],
+      "shared_hit": 22,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "quarantine",
+          "rows": 1000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "source-depth-10km",
+      "index": null,
+      "median_ms": 0.039,
+      "runs_ms": [
+        0.053,
+        0.038,
+        0.039,
+        0.038,
+        0.047
+      ],
+      "shared_hit": 6,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Aggregate",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan",
+        "Aggregate",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "source-missing-magnitude",
+      "index": null,
+      "median_ms": 193.957,
+      "runs_ms": [
+        190.652,
+        225.931,
+        200.129,
+        190.573,
+        193.957
+      ],
+      "shared_hit": 1153,
+      "shared_read": 19777,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Gather",
+        "Aggregate",
+        "Seq Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "source-revised",
+      "index": null,
+      "median_ms": 602.557,
+      "runs_ms": [
+        639.266,
+        550.885,
+        612.598,
+        602.557,
+        559.916
+      ],
+      "shared_hit": 319976,
+      "shared_read": 19297,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Gather",
+        "Aggregate",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "Aggregate",
+        "Index Only Scan using event_version_pkey",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "source-negative-depth",
+      "index": null,
+      "median_ms": 204.729,
+      "runs_ms": [
+        234.568,
+        197.081,
+        206.232,
+        204.729,
+        184.998
+      ],
+      "shared_hit": 2209,
+      "shared_read": 18721,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Gather",
+        "Aggregate",
+        "Seq Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "source-mag-types",
+      "index": null,
+      "median_ms": 161.85,
+      "runs_ms": [
+        161.85,
+        151.016,
+        159.583,
+        169.365,
+        185.746
+      ],
+      "shared_hit": 2513,
+      "shared_read": 18433,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Gather Merge",
+        "Sort",
+        "Aggregate",
+        "Seq Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "source-depth-10km-by-magnitude",
+      "index": null,
+      "median_ms": 160.261,
+      "runs_ms": [
+        176.336,
+        189.241,
+        142.351,
+        160.261,
+        134.615
+      ],
+      "shared_hit": 3375,
+      "shared_read": 17569,
+      "plan_nodes": [
+        "Merge Join",
+        "Sort",
+        "Values Scan",
+        "Aggregate",
+        "Gather Merge",
+        "Sort",
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-summary@720h-m4-country",
+      "index": null,
+      "median_ms": 31.086,
+      "runs_ms": [
+        30.138,
+        30.957,
+        31.086,
+        31.214,
+        31.755
+      ],
+      "shared_hit": 1004,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": null
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-coverage",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 1051.622,
+      "runs_ms": [
+        1070.582,
+        1051.622,
+        1015.758,
+        1061.03,
+        1033.67
+      ],
+      "shared_hit": 8158,
+      "shared_read": 32664,
+      "plan_nodes": [
+        "Sort",
+        "Seq Scan",
+        "Result",
+        "Append",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "Aggregate",
+        "Gather",
+        "Seq Scan",
+        "Result",
+        "Limit",
+        "Index Scan using event_current_event_time_idx",
+        "Function Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 1000000
+        },
+        {
+          "table": "extraction",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-freshness",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.02,
+      "runs_ms": [
+        0.02,
+        0.019,
+        0.024,
+        0.02,
+        0.019
+      ],
+      "shared_hit": 4,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Result",
+        "Limit",
+        "Index Scan using extraction_requested_at_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-cycles",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.332,
+      "runs_ms": [
+        0.353,
+        0.374,
+        0.327,
+        0.332,
+        0.315
+      ],
+      "shared_hit": 11,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Result",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Only Scan using ix_bench_extraction_spr",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-cycles-hourly",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 103.283,
+      "runs_ms": [
+        105.9,
+        111.327,
+        95.026,
+        99.52,
+        103.283
+      ],
+      "shared_hit": 131,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Nested Loop",
+        "Function Scan",
+        "Index Scan using ix_bench_extraction_spr"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-failures",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.3,
+      "runs_ms": [
+        0.33,
+        0.303,
+        0.3,
+        0.278,
+        0.271
+      ],
+      "shared_hit": 40,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "Result",
+        "Aggregate",
+        "Sort",
+        "Index Scan using ix_bench_extraction_spr"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-ingestion-delay",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 5.131,
+      "runs_ms": [
+        5.28,
+        5.336,
+        5.131,
+        5.087,
+        5.037
+      ],
+      "shared_hit": 48,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Result",
+        "WindowAgg",
+        "Sort",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Index Only Scan using ix_bench_extraction_spr",
+        "Nested Loop",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "WindowAgg",
+        "Sort",
+        "Result",
+        "Append",
+        "CTE Scan",
+        "Subquery Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-request-duration",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.345,
+      "runs_ms": [
+        0.431,
+        0.345,
+        0.34,
+        0.361,
+        0.332
+      ],
+      "shared_hit": 40,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Index Scan using ix_bench_extraction_spr"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-retries",
+      "index": "extraction_source_purpose_requested",
+      "median_ms": 0.332,
+      "runs_ms": [
+        0.383,
+        0.332,
+        0.35,
+        0.325,
+        0.327
+      ],
+      "shared_hit": 40,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Index Scan using ix_bench_extraction_spr"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-summary",
+      "index": "event_current_source_event_time",
+      "median_ms": 1.038,
+      "runs_ms": [
+        1.038,
+        1.014,
+        1.769,
+        0.984,
+        1.136
+      ],
+      "shared_hit": 37,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-vs-2025",
+      "index": "event_current_source_event_time",
+      "median_ms": 0.1,
+      "runs_ms": [
+        0.101,
+        0.066,
+        0.122,
+        0.064,
+        0.1
+      ],
+      "shared_hit": 6,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-hourly",
+      "index": "event_current_source_event_time",
+      "median_ms": 3.676,
+      "runs_ms": [
+        4.276,
+        5.26,
+        3.676,
+        3.596,
+        3.562
+      ],
+      "shared_hit": 37,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Function Scan",
+        "Materialize",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-daily",
+      "index": "event_current_source_event_time",
+      "median_ms": 1.434,
+      "runs_ms": [
+        1.971,
+        1.853,
+        1.311,
+        1.434,
+        1.252
+      ],
+      "shared_hit": 37,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "Function Scan",
+        "Materialize",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-by-country",
+      "index": "event_current_source_event_time",
+      "median_ms": 1.122,
+      "runs_ms": [
+        1.082,
+        1.36,
+        1.122,
+        1.12,
+        1.611
+      ],
+      "shared_hit": 39,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "Aggregate",
+        "Sort",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx",
+        "WindowAgg",
+        "Sort",
+        "CTE Scan",
+        "CTE Scan",
+        "WindowAgg",
+        "Sort",
+        "Result",
+        "Append",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Result"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-magnitude-bins",
+      "index": "event_current_source_event_time",
+      "median_ms": 0.983,
+      "runs_ms": [
+        1.227,
+        0.983,
+        0.979,
+        0.926,
+        1.084
+      ],
+      "shared_hit": 37,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Result",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-coverage",
+      "index": "event_current_source_event_time",
+      "median_ms": 1051.477,
+      "runs_ms": [
+        1138.906,
+        1065.772,
+        1051.477,
+        1031.266,
+        1017.028
+      ],
+      "shared_hit": 9752,
+      "shared_read": 31070,
+      "plan_nodes": [
+        "Sort",
+        "Seq Scan",
+        "Result",
+        "Append",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "Aggregate",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "Nested Loop",
+        "Nested Loop",
+        "Aggregate",
+        "Gather",
+        "Seq Scan",
+        "Result",
+        "Limit",
+        "Index Scan using event_current_event_time_idx",
+        "Function Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 1000000
+        },
+        {
+          "table": "extraction",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "filter-countries",
+      "index": "event_current_source_event_time",
+      "median_ms": 236.896,
+      "runs_ms": [
+        265.854,
+        227.315,
+        265.597,
+        220.17,
+        236.896
+      ],
+      "shared_hit": 2583,
+      "shared_read": 18375,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Gather Merge",
+        "Sort",
+        "Aggregate",
+        "Hash Join",
+        "Seq Scan",
+        "Hash",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-ingestion-delay",
+      "index": "event_current_source_event_time",
+      "median_ms": 262.869,
+      "runs_ms": [
+        262.869,
+        269.411,
+        259.507,
+        262.552,
+        265.966
+      ],
+      "shared_hit": 5279,
+      "shared_read": 15167,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Result",
+        "WindowAgg",
+        "Sort",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Seq Scan",
+        "Nested Loop",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Subquery Scan",
+        "WindowAgg",
+        "Sort",
+        "WindowAgg",
+        "Sort",
+        "Result",
+        "Append",
+        "CTE Scan",
+        "Subquery Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx",
+        "Aggregate",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "extraction",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "source-depth-10km",
+      "index": "event_current_source_event_time",
+      "median_ms": 0.046,
+      "runs_ms": [
+        0.046,
+        0.039,
+        0.041,
+        0.054,
+        0.053
+      ],
+      "shared_hit": 6,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Result",
+        "Aggregate",
+        "Nested Loop",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "CTE Scan",
+        "Aggregate",
+        "Index Scan using event_current_magnitude_event_time_idx",
+        "Nested Loop",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "source-missing-magnitude",
+      "index": "event_current_source_event_time",
+      "median_ms": 136.355,
+      "runs_ms": [
+        153.082,
+        131.978,
+        133.261,
+        136.355,
+        168.87
+      ],
+      "shared_hit": 7569,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Gather",
+        "Aggregate",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan using ix_bench_event_current_set",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "source-revised",
+      "index": "event_current_source_event_time",
+      "median_ms": 544.236,
+      "runs_ms": [
+        573.658,
+        505.129,
+        545.29,
+        544.236,
+        537.687
+      ],
+      "shared_hit": 325854,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Gather",
+        "Aggregate",
+        "Hash Join",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan using ix_bench_event_current_set",
+        "Hash",
+        "Aggregate",
+        "Index Only Scan using event_version_pkey",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "source-negative-depth",
+      "index": "event_current_source_event_time",
+      "median_ms": 176.71,
+      "runs_ms": [
+        172.613,
+        134.492,
+        185.97,
+        176.71,
+        211.05
+      ],
+      "shared_hit": 7569,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Nested Loop",
+        "Aggregate",
+        "Gather",
+        "Aggregate",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan using ix_bench_event_current_set",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "source-mag-types",
+      "index": "event_current_source_event_time",
+      "median_ms": 116.47,
+      "runs_ms": [
+        128.298,
+        116.893,
+        100.09,
+        99.802,
+        116.47
+      ],
+      "shared_hit": 7585,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Sort",
+        "Aggregate",
+        "Gather Merge",
+        "Sort",
+        "Aggregate",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan using ix_bench_event_current_set",
+        "Aggregate",
+        "CTE Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "CTE Scan",
+        "CTE Scan",
+        "CTE Scan"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "source-depth-10km-by-magnitude",
+      "index": "event_current_source_event_time",
+      "median_ms": 144.814,
+      "runs_ms": [
+        133.68,
+        144.814,
+        155.921,
+        140.824,
+        156.807
+      ],
+      "shared_hit": 6245,
+      "shared_read": 14699,
+      "plan_nodes": [
+        "Merge Join",
+        "Sort",
+        "Values Scan",
+        "Aggregate",
+        "Gather Merge",
+        "Sort",
+        "Aggregate",
+        "Seq Scan"
+      ],
+      "seq_scans": [
+        {
+          "table": "event_current",
+          "rows": 1000000
+        }
+      ],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "phenomenon-summary@720h-m4-country",
+      "index": "event_current_source_event_time",
+      "median_ms": 30.533,
+      "runs_ms": [
+        36.959,
+        30.394,
+        29.379,
+        31.358,
+        30.533
+      ],
+      "shared_hit": 1004,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Aggregate",
+        "Result",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Nested Loop",
+        "CTE Scan",
+        "Index Scan using event_current_event_time_idx"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40640512
+    },
+    {
+      "size": 1000000,
+      "query": "pipeline-new-quarantine",
+      "index": "quarantine_quarantined_at",
+      "median_ms": 0.015,
+      "runs_ms": [
+        0.016,
+        0.015,
+        0.046,
+        0.014,
+        0.014
+      ],
+      "shared_hit": 3,
+      "shared_read": 0,
+      "plan_nodes": [
+        "Subquery Scan",
+        "Aggregate",
+        "Index Scan using ix_bench_quarantine_at"
+      ],
+      "seq_scans": [],
+      "index_bytes": 40960
+    }
+  ],
+  "decisions": {
+    "largest_size": 1000000,
+    "slow_queries": [
+      {
+        "query": "phenomenon-summary",
+        "median_ms": 1.07,
+        "seq_scan_tables": [],
+        "candidate": false
+      },
+      {
+        "query": "phenomenon-vs-2025",
+        "median_ms": 0.063,
+        "seq_scan_tables": [],
+        "candidate": false
+      },
+      {
+        "query": "phenomenon-hourly",
+        "median_ms": 3.579,
+        "seq_scan_tables": [],
+        "candidate": false
+      },
+      {
+        "query": "phenomenon-daily",
+        "median_ms": 1.128,
+        "seq_scan_tables": [],
+        "candidate": false
+      },
+      {
+        "query": "phenomenon-by-country",
+        "median_ms": 0.877,
+        "seq_scan_tables": [],
+        "candidate": false
+      },
+      {
+        "query": "phenomenon-magnitude-bins",
+        "median_ms": 0.812,
+        "seq_scan_tables": [],
+        "candidate": false
+      },
+      {
+        "query": "phenomenon-coverage",
+        "median_ms": 1023.328,
+        "seq_scan_tables": [
+          "extraction"
+        ],
+        "candidate": true
+      },
+      {
+        "query": "filter-countries",
+        "median_ms": 247.275,
+        "seq_scan_tables": [
+          "event_current"
+        ],
+        "candidate": true
+      },
+      {
+        "query": "pipeline-freshness",
+        "median_ms": 0.022,
+        "seq_scan_tables": [],
+        "candidate": false
+      },
+      {
+        "query": "pipeline-cycles",
+        "median_ms": 173.642,
+        "seq_scan_tables": [
+          "extraction"
+        ],
+        "candidate": true
+      },
+      {
+        "query": "pipeline-cycles-hourly",
+        "median_ms": 2402.175,
+        "seq_scan_tables": [
+          "extraction"
+        ],
+        "candidate": true
+      },
+      {
+        "query": "pipeline-failures",
+        "median_ms": 66.818,
+        "seq_scan_tables": [
+          "extraction"
+        ],
+        "candidate": true
+      },
+      {
+        "query": "pipeline-ingestion-delay",
+        "median_ms": 272.115,
+        "seq_scan_tables": [
+          "extraction"
+        ],
+        "candidate": true
+      },
+      {
+        "query": "pipeline-request-duration",
+        "median_ms": 112.109,
+        "seq_scan_tables": [
+          "extraction"
+        ],
+        "candidate": true
+      },
+      {
+        "query": "pipeline-retries",
+        "median_ms": 105.586,
+        "seq_scan_tables": [
+          "extraction"
+        ],
+        "candidate": true
+      },
+      {
+        "query": "pipeline-new-quarantine",
+        "median_ms": 0.196,
+        "seq_scan_tables": [],
+        "candidate": false
+      },
+      {
+        "query": "source-depth-10km",
+        "median_ms": 0.039,
+        "seq_scan_tables": [],
+        "candidate": false
+      },
+      {
+        "query": "source-missing-magnitude",
+        "median_ms": 193.957,
+        "seq_scan_tables": [
+          "event_current"
+        ],
+        "candidate": true
+      },
+      {
+        "query": "source-revised",
+        "median_ms": 602.557,
+        "seq_scan_tables": [
+          "event_current"
+        ],
+        "candidate": true
+      },
+      {
+        "query": "source-negative-depth",
+        "median_ms": 204.729,
+        "seq_scan_tables": [
+          "event_current"
+        ],
+        "candidate": true
+      },
+      {
+        "query": "source-mag-types",
+        "median_ms": 161.85,
+        "seq_scan_tables": [
+          "event_current"
+        ],
+        "candidate": true
+      },
+      {
+        "query": "source-depth-10km-by-magnitude",
+        "median_ms": 160.261,
+        "seq_scan_tables": [
+          "event_current"
+        ],
+        "candidate": true
+      },
+      {
+        "query": "phenomenon-summary@720h-m4-country",
+        "median_ms": 31.086,
+        "seq_scan_tables": [],
+        "candidate": false
+      }
+    ],
+    "indexes": [
+      {
+        "index": "extraction_source_purpose_requested",
+        "ddl": "CREATE INDEX ix_bench_extraction_spr ON bench.extraction (source, purpose, requested_at)",
+        "ratios": {
+          "phenomenon-coverage": 0.9730948953140957,
+          "pipeline-freshness": 1.0999999999999999,
+          "pipeline-cycles": 523.0180722891566,
+          "pipeline-cycles-hourly": 23.25818382502445,
+          "pipeline-failures": 222.72666666666666,
+          "pipeline-ingestion-delay": 53.033521730656794,
+          "pipeline-request-duration": 324.9536231884058,
+          "pipeline-retries": 318.03012048192767
+        },
+        "eligible_queries": [
+          "phenomenon-coverage",
+          "pipeline-cycles",
+          "pipeline-cycles-hourly",
+          "pipeline-failures",
+          "pipeline-ingestion-delay",
+          "pipeline-request-duration",
+          "pipeline-retries"
+        ],
+        "verdict": "conservar",
+        "reason": "la mejor consulta candidata es \u00d7523,0 m\u00e1s r\u00e1pida (umbral \u00d72)"
+      },
+      {
+        "index": "event_current_source_event_time",
+        "ddl": "CREATE INDEX ix_bench_event_current_set ON bench.event_current (source, event_time)",
+        "ratios": {
+          "phenomenon-summary": 1.0308285163776494,
+          "phenomenon-vs-2025": 0.63,
+          "phenomenon-hourly": 0.9736126224156693,
+          "phenomenon-daily": 0.7866108786610878,
+          "phenomenon-by-country": 0.7816399286987522,
+          "phenomenon-magnitude-bins": 0.8260427263479146,
+          "phenomenon-coverage": 0.9732290863233336,
+          "filter-countries": 1.0438124746724302,
+          "pipeline-ingestion-delay": 1.0351734133732011,
+          "source-depth-10km": 0.8478260869565217,
+          "source-missing-magnitude": 1.4224414212900152,
+          "source-revised": 1.1071612315245591,
+          "source-negative-depth": 1.1585592213230718,
+          "source-mag-types": 1.3896282304456082,
+          "source-depth-10km-by-magnitude": 1.1066678636043477,
+          "phenomenon-summary@720h-m4-country": 1.018111551436151
+        },
+        "eligible_queries": [
+          "filter-countries",
+          "source-depth-10km-by-magnitude",
+          "source-mag-types",
+          "source-missing-magnitude",
+          "source-negative-depth",
+          "source-revised"
+        ],
+        "verdict": "descartar",
+        "reason": "la mejor consulta candidata solo es \u00d71,4 m\u00e1s r\u00e1pida (umbral \u00d72)"
+      },
+      {
+        "index": "quarantine_quarantined_at",
+        "ddl": "CREATE INDEX ix_bench_quarantine_at ON bench.quarantine (quarantined_at)",
+        "ratios": {
+          "pipeline-new-quarantine": 13.066666666666668
+        },
+        "eligible_queries": [],
+        "verdict": "descartar",
+        "reason": "ninguna consulta cumple la regla de candidata (Seq Scan sobre m\u00e1s de 100.000 filas y m\u00e1s de 50 ms)"
+      }
+    ]
+  }
+}

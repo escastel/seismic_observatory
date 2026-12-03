@@ -1,13 +1,18 @@
 -- Métricas del cuadro de mando (spec 017): la definición única que usan el cuaderno
 -- notebooks/02-dashboard.ipynb, las pruebas tests/db/test_dashboard_queries.py, el banco
--- tests/benchmark/dashboard_benchmark.py y, en la spec 018, Metabase.
--- Contrato: specs/017-notebook-dashboard/contracts/dashboard-queries.md.
+-- tests/benchmark/dashboard_benchmark.py, el panel Streamlit y el motor embebido de la spec 018
+-- (y, más adelante, Metabase).
+-- Contrato: specs/017-notebook-dashboard/contracts/dashboard-queries.md y, para los parámetros
+-- dash.*, specs/018-colab-streamlit-dashboard/contracts/dashboard-parameters.md.
 -- Reglas comunes: specs/017-notebook-dashboard/data-model.md.
 --
 -- Cada consulta va precedida de su comentario de nombre, de una línea con su denominador y de
 -- otra con su familia, su vista y su objetivo (o por qué no lo tiene).
 -- Ejecución: psql -f db/queries/dashboard.sql  (o copiar una consulta concreta).
--- Cada consulta es autosuficiente: sin parámetros, sin SET, tablas calificadas con core.
+-- Cada consulta es autosuficiente: sin parámetros obligatorios, sin SET, tablas calificadas con core.
+-- Las de la vista 1 leen, además, variables de sesión OPCIONALES dash.* (con current_setting(...,
+-- true)): sin definirlas dan exactamente los resultados de la 017 (psql -f, el cuaderno contra la
+-- base). Se fijan con set_config('dash.<nombre>', <valor>, true) y siempre como valor enlazado.
 --
 -- Reglas comunes:
 --   * Evento real: ni el prefijo 'synthetic-' en event_id ni la marca 'synthetic' en
@@ -20,53 +25,108 @@
 --     test_targets_match_default_configuration los compara con compose.yaml.
 
 -- ---------------------------------------------------------------------------------------------
--- Vista 1 · Fenómeno. Periodo: las 24 horas UTC completas anteriores a la hora en curso.
+-- Vista 1 · Fenómeno. Periodo por omisión: las 24 horas UTC completas anteriores a la hora en
+-- curso. Parametrizable con las variables de sesión dash.* (spec 018, contrato
+-- specs/018-colab-streamlit-dashboard/contracts/dashboard-parameters.md); sin ninguna, los
+-- resultados son los de la 017. Cada reparto no aplica el filtro de su propia dimensión.
 -- ---------------------------------------------------------------------------------------------
 
 -- name: phenomenon-summary
--- Denominador: eventos reales con ocurrencia en el periodo de la vista 1.
+-- Denominador: eventos reales con ocurrencia en el periodo de la vista 1 (y que pasan los filtros dash.* activos); magnitude_null cuenta los que no tienen magnitud sin aplicar filtros de magnitud.
 -- Familia: fenómeno. Vista 1. Sin objetivo: un terremoto no está bien ni mal.
-WITH w AS (
-    SELECT (date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') - interval '24 hours' AS period_start,
-           date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS period_end
+WITH p AS (
+    SELECT coalesce(nullif(current_setting('dash.window_hours', true), '')::integer, 24) AS hours,
+           nullif(current_setting('dash.window_end', true), '')::timestamptz AS end_set,
+           nullif(current_setting('dash.min_mag', true), '')::double precision AS min_mag,
+           nullif(current_setting('dash.country', true), '') AS country,
+           nullif(current_setting('dash.sel_start', true), '')::timestamptz AS sel_start,
+           nullif(current_setting('dash.sel_end', true), '')::timestamptz AS sel_end,
+           nullif(current_setting('dash.mag_lo', true), '')::double precision AS mag_lo,
+           nullif(current_setting('dash.mag_hi', true), '')::double precision AS mag_hi
+),
+w AS (
+    SELECT x.period_end - make_interval(hours => x.hours) AS period_start, x.period_end, x.hours
+    FROM (SELECT p.hours,
+                 coalesce(p.end_set, CASE WHEN p.hours = 24
+                                          THEN date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+                                          ELSE date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' END) AS period_end
+          FROM p) x
+),
+e AS (
+    SELECT ev.*,
+           ((p.min_mag IS NULL OR ev.magnitude >= p.min_mag)
+            AND (p.mag_lo IS NULL OR ev.magnitude >= p.mag_lo)
+            AND (p.mag_hi IS NULL OR ev.magnitude < p.mag_hi)) AS mag_ok
+    FROM core.event_current ev
+    CROSS JOIN w
+    CROSS JOIN p
+    WHERE ev.event_time >= w.period_start AND ev.event_time < w.period_end
+      AND NOT starts_with(ev.event_id, 'synthetic-') AND NOT ('synthetic' = ANY (ev.quality_flags))
+      AND (p.country IS NULL OR (p.country = '__none__' AND ev.country_id IS NULL) OR ev.country_id = p.country)
+      AND (p.sel_start IS NULL OR (ev.event_time >= p.sel_start AND ev.event_time < p.sel_end))
 )
 SELECT w.period_start,
        w.period_end,
-       count(e.event_id) AS events,
-       count(e.event_id) FILTER (WHERE e.magnitude >= 4) AS events_m4,
+       count(e.event_id) FILTER (WHERE e.mag_ok) AS events,
+       count(e.event_id) FILTER (WHERE e.mag_ok AND e.magnitude >= 4) AS events_m4,
        count(e.event_id) FILTER (WHERE e.magnitude IS NULL) AS magnitude_null,
-       count(e.event_id) FILTER (WHERE e.depth_km IS NULL) AS depth_null,
-       count(e.event_id) FILTER (WHERE e.country_id IS NULL) AS no_country,
-       round(100.0 * count(e.event_id) FILTER (WHERE e.country_id IS NULL) / nullif(count(e.event_id), 0), 2) AS no_country_pct,
-       max(e.magnitude) AS max_magnitude,
-       coalesce(replace(to_char(max(e.magnitude), 'FM990.0'), '.', ','), 'ND') AS max_magnitude_display
+       count(e.event_id) FILTER (WHERE e.mag_ok AND e.depth_km IS NULL) AS depth_null,
+       count(e.event_id) FILTER (WHERE e.mag_ok AND e.country_id IS NULL) AS no_country,
+       round(100.0 * count(e.event_id) FILTER (WHERE e.mag_ok AND e.country_id IS NULL)
+             / nullif(count(e.event_id) FILTER (WHERE e.mag_ok), 0), 2) AS no_country_pct,
+       max(e.magnitude) FILTER (WHERE e.mag_ok) AS max_magnitude,
+       coalesce(replace(to_char(max(e.magnitude) FILTER (WHERE e.mag_ok), 'FM990.0'), '.', ','), 'ND') AS max_magnitude_display
 FROM w
-LEFT JOIN core.event_current e
-       ON e.event_time >= w.period_start AND e.event_time < w.period_end
-      AND NOT starts_with(e.event_id, 'synthetic-') AND NOT ('synthetic' = ANY (e.quality_flags))
+LEFT JOIN e ON true
 GROUP BY w.period_start, w.period_end;
 
 -- name: phenomenon-vs-2025
--- Denominador: eventos reales de magnitud ≥ 4 del periodo de la vista 1 frente a los de 2025 entre 365 días (también los días sin eventos).
--- Familia: fenómeno. Vista 1. Sin objetivo: la media de 2025 es una referencia, no una meta; ND si es cero.
-WITH w AS (
-    SELECT (date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') - interval '24 hours' AS period_start,
-           date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS period_end
+-- Denominador: eventos reales de magnitud ≥ 4 del periodo de la vista 1 frente a los de 2025 entre 365 días (también los días sin eventos); el umbral M ≥ 4 es fijo, el país y el intervalo se aplican a los dos periodos y no hay comparación con una selección de ventana.
+-- Familia: fenómeno. Vista 1. Sin objetivo: la media de 2025 es una referencia, no una meta; ND si es cero, no disponible con selección de ventana.
+WITH p AS (
+    SELECT coalesce(nullif(current_setting('dash.window_hours', true), '')::integer, 24) AS hours,
+           nullif(current_setting('dash.window_end', true), '')::timestamptz AS end_set,
+           nullif(current_setting('dash.min_mag', true), '')::double precision AS min_mag,
+           nullif(current_setting('dash.country', true), '') AS country,
+           nullif(current_setting('dash.sel_start', true), '')::timestamptz AS sel_start,
+           nullif(current_setting('dash.sel_end', true), '')::timestamptz AS sel_end,
+           nullif(current_setting('dash.mag_lo', true), '')::double precision AS mag_lo,
+           nullif(current_setting('dash.mag_hi', true), '')::double precision AS mag_hi
+),
+w AS (
+    SELECT x.period_end - make_interval(hours => x.hours) AS period_start, x.period_end, x.hours
+    FROM (SELECT p.hours,
+                 coalesce(p.end_set, CASE WHEN p.hours = 24
+                                          THEN date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+                                          ELSE date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' END) AS period_end
+          FROM p) x
 ),
 recent AS (
     SELECT count(*) AS n
-    FROM core.event_current e, w
-    WHERE e.event_time >= w.period_start AND e.event_time < w.period_end
-      AND e.magnitude >= 4
-      AND NOT starts_with(e.event_id, 'synthetic-') AND NOT ('synthetic' = ANY (e.quality_flags))
+    FROM core.event_current ev
+    CROSS JOIN w
+    CROSS JOIN p
+    WHERE ev.event_time >= w.period_start AND ev.event_time < w.period_end
+      AND ev.magnitude >= 4
+      AND NOT starts_with(ev.event_id, 'synthetic-') AND NOT ('synthetic' = ANY (ev.quality_flags))
+      AND (p.country IS NULL OR (p.country = '__none__' AND ev.country_id IS NULL) OR ev.country_id = p.country)
+      AND (p.sel_start IS NULL OR (ev.event_time >= p.sel_start AND ev.event_time < p.sel_end))
+      AND (p.min_mag IS NULL OR ev.magnitude >= p.min_mag)
+      AND (p.mag_lo IS NULL OR ev.magnitude >= p.mag_lo)
+      AND (p.mag_hi IS NULL OR ev.magnitude < p.mag_hi)
 ),
 baseline AS (
     SELECT count(*) AS n
-    FROM core.event_current e
-    WHERE e.event_time >= timestamptz '2025-01-01 00:00:00+00'
-      AND e.event_time < timestamptz '2026-01-01 00:00:00+00'
-      AND e.magnitude >= 4
-      AND NOT starts_with(e.event_id, 'synthetic-') AND NOT ('synthetic' = ANY (e.quality_flags))
+    FROM core.event_current ev
+    CROSS JOIN p
+    WHERE ev.event_time >= timestamptz '2025-01-01 00:00:00+00'
+      AND ev.event_time < timestamptz '2026-01-01 00:00:00+00'
+      AND ev.magnitude >= 4
+      AND NOT starts_with(ev.event_id, 'synthetic-') AND NOT ('synthetic' = ANY (ev.quality_flags))
+      AND (p.country IS NULL OR (p.country = '__none__' AND ev.country_id IS NULL) OR ev.country_id = p.country)
+      AND (p.min_mag IS NULL OR ev.magnitude >= p.min_mag)
+      AND (p.mag_lo IS NULL OR ev.magnitude >= p.mag_lo)
+      AND (p.mag_hi IS NULL OR ev.magnitude < p.mag_hi)
 )
 SELECT w.period_start AS recent_start,
        w.period_end AS recent_end,
@@ -75,46 +135,147 @@ SELECT w.period_start AS recent_start,
        baseline.n AS baseline_events,
        365 AS baseline_days,
        round(baseline.n / 365.0, 2) AS daily_mean,
-       CASE WHEN baseline.n = 0 THEN NULL ELSE round(recent.n / (baseline.n / 365.0), 2) END AS ratio,
-       CASE WHEN baseline.n = 0 THEN 'ND'
-            ELSE replace(to_char(round(recent.n / (baseline.n / 365.0), 2), 'FM9999990.00'), '.', ',') END AS ratio_display,
-       'Magnitud ≥ 4 en los dos periodos; solo terremotos; sin sintéticos; todo el mundo' AS filters_display
-FROM w, recent, baseline;
+       CASE WHEN p.sel_start IS NOT NULL OR baseline.n = 0 THEN NULL
+            ELSE round((recent.n / (w.hours / 24.0)) / (baseline.n / 365.0), 2) END AS ratio,
+       CASE WHEN p.sel_start IS NOT NULL THEN 'no disponible'
+            WHEN baseline.n = 0 THEN 'ND'
+            ELSE replace(to_char(round((recent.n / (w.hours / 24.0)) / (baseline.n / 365.0), 2), 'FM9999990.00'), '.', ',') END AS ratio_display,
+       'Magnitud ≥ 4 en los dos periodos; solo terremotos; sin sintéticos; '
+         || CASE WHEN p.country IS NULL THEN 'todo el mundo'
+                 WHEN p.country = '__none__' THEN 'sin país asignado'
+                 ELSE 'país ' || p.country END AS filters_display
+FROM w
+CROSS JOIN p
+CROSS JOIN recent
+CROSS JOIN baseline;
 
 -- name: phenomenon-hourly
--- Denominador: eventos reales del periodo de la vista 1, por ventana fija de 1 hora UTC (fin excluido); las ventanas vacías dan 0.
+-- Denominador: eventos reales del periodo de la vista 1, por ventana fija de 1 hora UTC (fin excluido); las ventanas vacías dan 0. No aplica la selección de ventana (es su dimensión).
 -- Familia: fenómeno. Vista 1. Sin objetivo.
-WITH w AS (
-    SELECT (date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') - interval '24 hours' AS period_start,
-           date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS period_end
+WITH p AS (
+    SELECT coalesce(nullif(current_setting('dash.window_hours', true), '')::integer, 24) AS hours,
+           nullif(current_setting('dash.window_end', true), '')::timestamptz AS end_set,
+           nullif(current_setting('dash.min_mag', true), '')::double precision AS min_mag,
+           nullif(current_setting('dash.country', true), '') AS country,
+           nullif(current_setting('dash.sel_start', true), '')::timestamptz AS sel_start,
+           nullif(current_setting('dash.sel_end', true), '')::timestamptz AS sel_end,
+           nullif(current_setting('dash.mag_lo', true), '')::double precision AS mag_lo,
+           nullif(current_setting('dash.mag_hi', true), '')::double precision AS mag_hi
+),
+w AS (
+    SELECT x.period_end - make_interval(hours => x.hours) AS period_start, x.period_end, x.hours
+    FROM (SELECT p.hours,
+                 coalesce(p.end_set, CASE WHEN p.hours = 24
+                                          THEN date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+                                          ELSE date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' END) AS period_end
+          FROM p) x
 ),
 h AS (
     SELECT gs AS window_start, gs + interval '1 hour' AS window_end
     FROM w, generate_series(w.period_start, w.period_end - interval '1 hour', interval '1 hour') AS gs
+),
+ev_f AS (
+    SELECT ev.event_id, ev.event_time
+    FROM core.event_current ev
+    CROSS JOIN w
+    CROSS JOIN p
+    WHERE ev.event_time >= w.period_start AND ev.event_time < w.period_end
+      AND NOT starts_with(ev.event_id, 'synthetic-') AND NOT ('synthetic' = ANY (ev.quality_flags))
+      AND (p.country IS NULL OR (p.country = '__none__' AND ev.country_id IS NULL) OR ev.country_id = p.country)
+      AND (p.min_mag IS NULL OR ev.magnitude >= p.min_mag)
+      AND (p.mag_lo IS NULL OR ev.magnitude >= p.mag_lo)
+      AND (p.mag_hi IS NULL OR ev.magnitude < p.mag_hi)
 )
 SELECT h.window_start,
        h.window_end,
-       count(e.event_id) AS events
+       count(ev_f.event_id) AS events
 FROM h
-LEFT JOIN core.event_current e
-       ON e.event_time >= h.window_start AND e.event_time < h.window_end
-      AND NOT starts_with(e.event_id, 'synthetic-') AND NOT ('synthetic' = ANY (e.quality_flags))
+LEFT JOIN ev_f ON ev_f.event_time >= h.window_start AND ev_f.event_time < h.window_end
 GROUP BY h.window_start, h.window_end
 ORDER BY h.window_start;
 
+-- name: phenomenon-daily
+-- Denominador: eventos reales del periodo de la vista 1 por día UTC (fin excluido); los días vacíos dan 0. Solo con ventanas de días enteros (dash.window_hours de 168 o 720). No aplica la selección de ventana (es su dimensión).
+-- Familia: fenómeno. Vista 1. Sin objetivo.
+WITH p AS (
+    SELECT coalesce(nullif(current_setting('dash.window_hours', true), '')::integer, 24) AS hours,
+           nullif(current_setting('dash.window_end', true), '')::timestamptz AS end_set,
+           nullif(current_setting('dash.min_mag', true), '')::double precision AS min_mag,
+           nullif(current_setting('dash.country', true), '') AS country,
+           nullif(current_setting('dash.sel_start', true), '')::timestamptz AS sel_start,
+           nullif(current_setting('dash.sel_end', true), '')::timestamptz AS sel_end,
+           nullif(current_setting('dash.mag_lo', true), '')::double precision AS mag_lo,
+           nullif(current_setting('dash.mag_hi', true), '')::double precision AS mag_hi
+),
+w AS (
+    SELECT x.period_end - make_interval(hours => x.hours) AS period_start, x.period_end, x.hours
+    FROM (SELECT p.hours,
+                 coalesce(p.end_set, CASE WHEN p.hours = 24
+                                          THEN date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+                                          ELSE date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' END) AS period_end
+          FROM p) x
+),
+d AS (
+    SELECT gs AS day_start, gs + interval '24 hours' AS day_end
+    FROM w, generate_series(w.period_start, w.period_end - interval '24 hours', interval '24 hours') AS gs
+),
+ev_f AS (
+    SELECT ev.event_id, ev.event_time
+    FROM core.event_current ev
+    CROSS JOIN w
+    CROSS JOIN p
+    WHERE ev.event_time >= w.period_start AND ev.event_time < w.period_end
+      AND NOT starts_with(ev.event_id, 'synthetic-') AND NOT ('synthetic' = ANY (ev.quality_flags))
+      AND (p.country IS NULL OR (p.country = '__none__' AND ev.country_id IS NULL) OR ev.country_id = p.country)
+      AND (p.min_mag IS NULL OR ev.magnitude >= p.min_mag)
+      AND (p.mag_lo IS NULL OR ev.magnitude >= p.mag_lo)
+      AND (p.mag_hi IS NULL OR ev.magnitude < p.mag_hi)
+)
+SELECT d.day_start,
+       d.day_end,
+       count(ev_f.event_id) AS events
+FROM d
+LEFT JOIN ev_f ON ev_f.event_time >= d.day_start AND ev_f.event_time < d.day_end
+GROUP BY d.day_start, d.day_end
+ORDER BY d.day_start;
+
 -- name: phenomenon-by-country
--- Denominador: eventos reales del periodo de la vista 1: los 10 países con más eventos, «Otros países» (el resto) y «Sin país asignado» (siempre presente).
+-- Denominador: eventos reales del periodo de la vista 1: los 10 países con más eventos, «Otros países» (el resto) y «Sin país asignado» (siempre presente). No aplica el filtro de país (es su dimensión).
 -- Familia: fenómeno. Vista 1. Sin objetivo. «Sin país asignado» no es un defecto (principio IV).
-WITH w AS (
-    SELECT (date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') - interval '24 hours' AS period_start,
-           date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS period_end
+WITH p AS (
+    SELECT coalesce(nullif(current_setting('dash.window_hours', true), '')::integer, 24) AS hours,
+           nullif(current_setting('dash.window_end', true), '')::timestamptz AS end_set,
+           nullif(current_setting('dash.min_mag', true), '')::double precision AS min_mag,
+           nullif(current_setting('dash.country', true), '') AS country,
+           nullif(current_setting('dash.sel_start', true), '')::timestamptz AS sel_start,
+           nullif(current_setting('dash.sel_end', true), '')::timestamptz AS sel_end,
+           nullif(current_setting('dash.mag_lo', true), '')::double precision AS mag_lo,
+           nullif(current_setting('dash.mag_hi', true), '')::double precision AS mag_hi
+),
+w AS (
+    SELECT x.period_end - make_interval(hours => x.hours) AS period_start, x.period_end, x.hours
+    FROM (SELECT p.hours,
+                 coalesce(p.end_set, CASE WHEN p.hours = 24
+                                          THEN date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+                                          ELSE date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' END) AS period_end
+          FROM p) x
+),
+ev_f AS (
+    SELECT ev.country_id
+    FROM core.event_current ev
+    CROSS JOIN w
+    CROSS JOIN p
+    WHERE ev.event_time >= w.period_start AND ev.event_time < w.period_end
+      AND NOT starts_with(ev.event_id, 'synthetic-') AND NOT ('synthetic' = ANY (ev.quality_flags))
+      AND (p.sel_start IS NULL OR (ev.event_time >= p.sel_start AND ev.event_time < p.sel_end))
+      AND (p.min_mag IS NULL OR ev.magnitude >= p.min_mag)
+      AND (p.mag_lo IS NULL OR ev.magnitude >= p.mag_lo)
+      AND (p.mag_hi IS NULL OR ev.magnitude < p.mag_hi)
 ),
 counts AS (
-    SELECT e.country_id, count(*) AS events
-    FROM core.event_current e, w
-    WHERE e.event_time >= w.period_start AND e.event_time < w.period_end
-      AND NOT starts_with(e.event_id, 'synthetic-') AND NOT ('synthetic' = ANY (e.quality_flags))
-    GROUP BY e.country_id
+    SELECT ev_f.country_id, count(*) AS events
+    FROM ev_f
+    GROUP BY ev_f.country_id
 ),
 ranked AS (
     SELECT c.country_id, c.events, row_number() OVER (ORDER BY c.events DESC, c.country_id) AS rn
@@ -143,18 +304,37 @@ FROM labelled l
 ORDER BY sort_order;
 
 -- name: phenomenon-magnitude-bins
--- Denominador: eventos reales del periodo de la vista 1 con magnitud, en intervalos de 0,5; los que no tienen magnitud están en phenomenon-summary.magnitude_null.
+-- Denominador: eventos reales del periodo de la vista 1 con magnitud, en intervalos de 0,5; los que no tienen magnitud están en phenomenon-summary.magnitude_null. No aplica el intervalo de magnitud (es su dimensión).
 -- Familia: fenómeno. Vista 1. Sin objetivo.
-WITH w AS (
-    SELECT (date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') - interval '24 hours' AS period_start,
-           date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS period_end
+WITH p AS (
+    SELECT coalesce(nullif(current_setting('dash.window_hours', true), '')::integer, 24) AS hours,
+           nullif(current_setting('dash.window_end', true), '')::timestamptz AS end_set,
+           nullif(current_setting('dash.min_mag', true), '')::double precision AS min_mag,
+           nullif(current_setting('dash.country', true), '') AS country,
+           nullif(current_setting('dash.sel_start', true), '')::timestamptz AS sel_start,
+           nullif(current_setting('dash.sel_end', true), '')::timestamptz AS sel_end,
+           nullif(current_setting('dash.mag_lo', true), '')::double precision AS mag_lo,
+           nullif(current_setting('dash.mag_hi', true), '')::double precision AS mag_hi
+),
+w AS (
+    SELECT x.period_end - make_interval(hours => x.hours) AS period_start, x.period_end, x.hours
+    FROM (SELECT p.hours,
+                 coalesce(p.end_set, CASE WHEN p.hours = 24
+                                          THEN date_trunc('hour', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+                                          ELSE date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' END) AS period_end
+          FROM p) x
 ),
 b AS (
-    SELECT floor(e.magnitude * 2) / 2 AS bin_from
-    FROM core.event_current e, w
-    WHERE e.event_time >= w.period_start AND e.event_time < w.period_end
-      AND e.magnitude IS NOT NULL
-      AND NOT starts_with(e.event_id, 'synthetic-') AND NOT ('synthetic' = ANY (e.quality_flags))
+    SELECT floor(ev.magnitude * 2) / 2 AS bin_from
+    FROM core.event_current ev
+    CROSS JOIN w
+    CROSS JOIN p
+    WHERE ev.event_time >= w.period_start AND ev.event_time < w.period_end
+      AND ev.magnitude IS NOT NULL
+      AND NOT starts_with(ev.event_id, 'synthetic-') AND NOT ('synthetic' = ANY (ev.quality_flags))
+      AND (p.country IS NULL OR (p.country = '__none__' AND ev.country_id IS NULL) OR ev.country_id = p.country)
+      AND (p.sel_start IS NULL OR (ev.event_time >= p.sel_start AND ev.event_time < p.sel_end))
+      AND (p.min_mag IS NULL OR ev.magnitude >= p.min_mag)
 )
 SELECT b.bin_from,
        b.bin_from + 0.5 AS bin_to,
@@ -163,6 +343,73 @@ SELECT b.bin_from,
 FROM b
 GROUP BY b.bin_from
 ORDER BY b.bin_from;
+
+-- name: phenomenon-coverage
+-- Denominador: un día UTC por fila, desde el primer día con eventos reales hasta el día de la referencia. Un día tiene cobertura completa de todas las magnitudes (all_covered) solo si el feed en vivo existía y no hubo un hueco de más de 24 h entre consultas correctas que oculte sucesos de ese día (el feed solo mira 24 h atrás); m4_covered es verdadero por construcción antes del fin de la carga del catálogo (core.extraction con purpose = 'historical_load') y después sigue la misma regla. El tramo posterior a la última consulta solo cuenta como hueco si la última consulta correcta tiene más de 24 h.
+-- Familia: fenómeno. Vista 1 (control temporal). Sin objetivo: marca días con datos incompletos, no mide ningún defecto. Independiente de los filtros dash.*.
+WITH q AS (
+    SELECT x.requested_at AS t
+    FROM core.extraction x
+    WHERE x.source = 'usgs_feed' AND x.purpose = 'live'
+      AND x.outcome IN ('ok', 'not_modified')
+),
+g AS (
+    SELECT lag(q.t) OVER (ORDER BY q.t) AS a, q.t AS b FROM q
+    UNION ALL
+    SELECT NULL::timestamptz, min(q.t) FROM q
+    UNION ALL
+    -- After the last query: only a gap when the last query is more than 24 h old (and then it hides
+    -- the events from that query up to now). Otherwise the stretch up to now is the normal
+    -- "not ingested yet" lag, already declared by the fixed warning of the panel.
+    SELECT max(q.t), now() + interval '24 hours' FROM q HAVING now() - max(q.t) > interval '24 hours'
+),
+big AS MATERIALIZED (  -- computed once: inlined, it would be re-run (a sort of the whole feed) for every day
+    SELECT coalesce(g.a, timestamptz '2000-01-01 00:00:00+00') AS a, g.b
+    FROM g
+    WHERE g.a IS NULL OR g.b - g.a > interval '24 hours'
+),
+cat AS (
+    SELECT max(x.window_end) AS load_end
+    FROM core.extraction x
+    WHERE x.purpose = 'historical_load'
+),
+bounds AS (
+    SELECT date_trunc('day', min(ev.event_time) AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS first_day,
+           date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS ref_day
+    FROM core.event_current ev
+    WHERE NOT starts_with(ev.event_id, 'synthetic-') AND NOT ('synthetic' = ANY (ev.quality_flags))
+),
+days AS (
+    SELECT gs AS day_start
+    FROM bounds, generate_series(bounds.first_day, bounds.ref_day, interval '24 hours') AS gs
+),
+feed AS (
+    SELECT d.day_start,
+           EXISTS (SELECT 1 FROM q)
+           AND NOT EXISTS (SELECT 1 FROM big
+                           WHERE big.a < d.day_start + interval '24 hours'
+                             AND big.b - interval '24 hours' > d.day_start) AS ok
+    FROM days d
+)
+SELECT (f.day_start AT TIME ZONE 'UTC')::date AS day,
+       (cat.load_end IS NOT NULL AND f.day_start + interval '24 hours' <= cat.load_end) OR f.ok AS m4_covered,
+       f.ok AS all_covered
+FROM feed f
+CROSS JOIN cat
+ORDER BY f.day_start;
+
+-- name: filter-countries
+-- Denominador: eventos reales de todo el histórico por país, solo los países con al menos un evento, de más a menos; «Sin país asignado» no está (el panel lo ofrece aparte).
+-- Familia: fenómeno. Vista 1 (lista de filtros). Sin objetivo. Independiente de los filtros dash.*.
+SELECT ev.country_id,
+       coalesce(d.name_es, ev.country_id) AS name_es,
+       count(*) AS events
+FROM core.event_current ev
+LEFT JOIN core.dim_country d ON d.country_id = ev.country_id
+WHERE ev.country_id IS NOT NULL
+  AND NOT starts_with(ev.event_id, 'synthetic-') AND NOT ('synthetic' = ANY (ev.quality_flags))
+GROUP BY ev.country_id, d.name_es
+ORDER BY count(*) DESC, ev.country_id;
 
 -- ---------------------------------------------------------------------------------------------
 -- Vista 2 · Tubería. Ventana: desde 23 horas antes del inicio de la hora en curso hasta ahora.

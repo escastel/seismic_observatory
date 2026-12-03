@@ -33,6 +33,14 @@ runs with cwd /notebooks. It executes 02-dashboard.ipynb in memory (never writte
      counts as null. An alert-coloured trace with meets != false, or with no declared state,
      fails. Views 1 and 3 must not use the alert colour at all (no state colour there).
 
+Snapshot mode (spec 018, T018): with env CHECK_ORIGIN=snapshot the script runs in a clean
+container WITHOUT the database variables (see tests/notebook/run_snapshot_mode.sh) and also checks
+ (f) none of DB_HOST, DB_PORT, DB_READER_PASSWORD, POSTGRES_DB is set, and the executed notebook
+     reports the snapshot origin (and never the database connection);
+ (g) the numbers of the KPI indicators of each view equal the ones in expected.json of the
+     snapshot (the database results at the reference time): the same values, in the same order.
+     The archive is DASHBOARD_SNAPSHOT_BASE_URL (file://) + dashboard-snapshot.tar.gz.
+
 Hidden option: the notebook path is argv[1] (python -I - <path>) or env CHECK_NOTEBOOK; default
 02-dashboard.ipynb. Exit code 0 only if everything passes. Secret values are never printed.
 """
@@ -41,6 +49,9 @@ import json
 import os
 import re
 import sys
+import tarfile
+import urllib.parse
+import urllib.request
 
 import nbformat
 from nbclient import NotebookClient
@@ -52,6 +63,27 @@ MAX_CHARTS = 3
 VIEWS = ("view-1", "view-2", "view-3")
 EPS = 1e-6
 NAMED_ALERT = {"red", "crimson", "firebrick", "darkred", "orangered", "tomato", "indianred"}
+
+DB_VARS = ("DB_HOST", "DB_PORT", "DB_READER_PASSWORD", "POSTGRES_DB")
+RELATIVE_TOLERANCE = 1e-6
+
+# View -> (query, column) of each KPI indicator, in figure order (trace order = left to right).
+KPI_SOURCES = {
+    "view-1": [
+        ("phenomenon-summary", "events"), ("phenomenon-vs-2025", "recent_m4"),
+        ("phenomenon-summary", "max_magnitude"), ("phenomenon-summary", "no_country_pct"),
+    ],
+    "view-2": [
+        ("pipeline-freshness", "age_seconds"), ("pipeline-cycles", "pct"),
+        ("pipeline-failures", "definitive_failures"), ("pipeline-new-quarantine", "rows"),
+        ("pipeline-ingestion-delay", "median_minutes"), ("pipeline-request-duration", "p95_ms"),
+        ("pipeline-retries", "mean_attempts"),
+    ],
+    "view-3": [
+        ("source-depth-10km", "recent_pct"), ("source-missing-magnitude", "recent_pct"),
+        ("source-revised", "recent_pct"), ("source-negative-depth", "recent_pct"),
+    ],
+}
 
 failures = []
 
@@ -225,6 +257,68 @@ def leaks(text, secrets, label):
         fail(f"{label}: contiene una dirección IPv4 literal")
 
 
+# ---------------------------------------------------------------- snapshot mode (f), (g)
+
+
+def snapshot_expected():
+    """expected.json of the snapshot archive named by DASHBOARD_SNAPSHOT_BASE_URL (file://)."""
+    url = os.environ.get("DASHBOARD_SNAPSHOT_BASE_URL", "")
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "file":
+        fail("modo instantánea: DASHBOARD_SNAPSHOT_BASE_URL debe ser file:// para la comprobación")
+        return None
+    archive = os.path.join(urllib.request.url2pathname(parsed.path), "dashboard-snapshot.tar.gz")
+    with tarfile.open(archive, "r:gz") as tar:
+        return json.load(tar.extractfile("expected.json"))
+
+
+def close_enough(want, got):
+    if want is None or got is None:
+        return want is None and got is None
+    return abs(want - got) <= RELATIVE_TOLERANCE * max(1.0, abs(want), abs(got))
+
+
+def indicator_values(nb):
+    """view -> list of the value of every indicator trace, in cell and trace order."""
+    values = {v: [] for v in VIEWS}
+    for cell in nb.cells:
+        if cell.cell_type != "code":
+            continue
+        view = next((v for v in VIEWS if v in set(cell.metadata.get("tags", []))), None)
+        if view is None:
+            continue
+        for out in cell.get("outputs", []):
+            for data, _layout in figures_from_output(out):
+                values[view].extend(tr.get("value") for tr in data if tr.get("type") == "indicator")
+    return values
+
+
+def check_snapshot_mode(nb):
+    present = [name for name in DB_VARS if os.environ.get(name)]
+    if present:
+        fail("modo instantánea: hay variables de la base en el entorno (" + ", ".join(present) + ")")
+    origin_text = ""
+    for cell in nb.cells[:4]:
+        if cell.cell_type == "code":
+            origin_text += "".join(
+                out.get("text", "") for out in cell.get("outputs", []) if out.get("output_type") == "stream"
+            )
+    if "modo instantánea" not in origin_text:
+        fail("modo instantánea: el cuaderno no declara el origen de la instantánea")
+    if "Conexión establecida" in origin_text or "Rol:" in origin_text:
+        fail("modo instantánea: el cuaderno informa de una conexión a la base")
+    expected = snapshot_expected()
+    if expected is None:
+        return
+    got = indicator_values(nb)
+    for view, sources in KPI_SOURCES.items():
+        want = [expected[query][0][column] for query, column in sources]
+        if len(got[view]) != len(want) or not all(close_enough(w, g) for w, g in zip(want, got[view])):
+            fail(f"{view}: los KPI no coinciden con expected.json (esperados {want}, obtenidos {got[view]})")
+        else:
+            print(f"{view}: {len(want)} KPI iguales a expected.json")
+
+
 # ---------------------------------------------------------------- main
 
 
@@ -300,6 +394,9 @@ def main():
     # (d) external scripts
     if EXTERNAL_SCRIPT.search(body):
         fail('HTML exportado: carga un <script src="http...">')
+    # (f), (g) snapshot mode
+    if os.environ.get("CHECK_ORIGIN") == "snapshot":
+        check_snapshot_mode(nb)
 
     # summary (no sensitive values)
     print(f"Cuaderno ejecutado: {os.path.basename(path)}; HTML exportado en memoria "

@@ -32,6 +32,8 @@ click==8.5.1
     # via uvicorn
 fastapi==0.115.6
     # via -r tests/../api/requirements.in
+fasteners==0.20
+    # via pgserver
 geopandas==1.0.1
     # via -r tests/../consumer/requirements.in
 h11==0.16.0
@@ -44,6 +46,8 @@ idna==3.20
     #   requests
 iniconfig==2.3.1
     # via pytest
+narwhals==2.30.0
+    # via plotly
 numpy==2.4.6
     # via
     #   geopandas
@@ -54,12 +58,21 @@ packaging==26.3
     # via
     #   aiokafka
     #   geopandas
+    #   plotly
     #   pyogrio
     #   pytest
 pandas==3.1.1
     # via geopandas
+pgserver==0.1.4
+    # via -r tests/requirements.in
+platformdirs==4.14.9
+    # via pgserver
+plotly==7.1.0
+    # via -r tests/requirements.in
 pluggy==1.7.0
     # via pytest
+psutil==7.2.2
+    # via pgserver
 psycopg==3.2.3
     # via -r tests/requirements.in
 psycopg-binary==3.2.3

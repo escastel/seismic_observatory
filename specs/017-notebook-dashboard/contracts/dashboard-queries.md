@@ -2,6 +2,8 @@
 
 Es la **definición única** de las métricas del cuadro de mando. La consumen el cuaderno `notebooks/02-dashboard.ipynb`, las pruebas `tests/db/test_dashboard_queries.py`, el banco `tests/benchmark/dashboard_benchmark.py` y, en la spec 018, Metabase. Cambiar un nombre o una columna es un cambio de contrato: actualiza este documento y las pruebas en el mismo cambio.
 
+> **Nota (spec 018)**: las cinco consultas de la vista 1 admiten ahora variables de sesión opcionales `dash.*` y hay tres consultas nuevas (`phenomenon-daily`, `phenomenon-coverage`, `filter-countries`; 22 en total). La regla «sin parámetros» pasa a ser «sin parámetros **obligatorios**»: sin definir ninguna variable, los resultados son los de este contrato. Detalle en [contracts/dashboard-parameters.md de la 018](../../018-colab-streamlit-dashboard/contracts/dashboard-parameters.md).
+
 ## Formato
 
 Igual que `db/queries/quality.sql`:
