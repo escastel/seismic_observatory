@@ -15,7 +15,7 @@ from typing import Any
 import psycopg
 import pytest
 from psycopg.types.json import Jsonb
-from tests.db.helpers import MESSAGE_LOG_SQL, Message, Version, process_message, quarantine, utc
+from tests.db.helpers import MESSAGE_LOG_SQL, Message, Version, apply_version, process_message, quarantine, utc
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 QUALITY_SQL = REPO_ROOT / "db" / "queries" / "quality.sql"
@@ -49,6 +49,8 @@ EXPECTED_NAMES = {
     "delays-updated-minutes",
     "delays-ingested-minutes",
     "excluded-events-by-type",
+    "negative-depth-diagnosis",
+    "catalog-coverage-by-day",
 }
 
 
@@ -298,6 +300,50 @@ def test_synthetic_rows_stay_out_of_default_queries(known: psycopg.Connection) -
     assert one_row(known, "received-check")["received"] == 7
 
 
+def set_coverage(conn: psycopg.Connection, start: str, end: str) -> None:
+    conn.execute("SELECT set_config('dash.coverage_start', %s, false), set_config('dash.coverage_end', %s, false)",
+                 (start, end))
+
+
 def test_query_file_runs_every_query(known: psycopg.Connection) -> None:
+    set_coverage(known, "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z")
     for name in QUERIES:
         rows_of(known, name)
+
+
+def test_negative_depth_diagnosis_splits_flag_and_rule_time(owner_conn: psycopg.Connection) -> None:
+    """Spec 019: rows written before the rule existed show up as unflagged and 'before'."""
+    for event_id, flags, ingested in (("nd-old", [], "2026-11-15 10:00"),
+                                      ("nd-new", ["negative_depth"], "2026-11-20 10:00")):
+        apply_version(owner_conn, Version(event_id, utc("2026-11-15 09:00"), event_time=utc("2026-11-15 08:00"),
+                                          depth_km=-1.0, quality_flags=flags))
+        owner_conn.execute("UPDATE core.event_current SET first_ingested_at = %s WHERE event_id = %s",
+                           (utc(ingested), event_id))
+    apply_version(owner_conn, Version("nd-positive", utc("2026-11-15 09:00"), event_time=utc("2026-11-15 08:00")))
+    rows = {(r["negative_depth_flag"], r["ingested_before_rule"]): r["events"]
+            for r in rows_of(owner_conn, "negative-depth-diagnosis")}
+    assert rows == {(False, True): 1, (True, False): 1}
+
+
+def add_catalog_window(conn: psycopg.Connection, start: str, end: str, *, outcome: str = "ok",
+                       min_magnitude: Any = 4) -> None:
+    conn.execute(
+        """
+        INSERT INTO core.extraction (source, purpose, request_url, request_params, requested_at, attempt_count,
+                                     outcome, window_start, window_end)
+        VALUES ('usgs_catalog', 'historical_load', 'https://example.invalid/query', %s, now(), 1, %s, %s, %s)
+        """,
+        (Jsonb({"endpoint": "query", "minmagnitude": min_magnitude, "eventtype": "earthquake"}), outcome,
+         utc(start), utc(end)),
+    )
+
+
+def test_catalog_coverage_uses_the_union_of_windows(owner_conn: psycopg.Connection) -> None:
+    """Spec 019: a day split between two windows is covered; failed loads and other filters are not."""
+    add_catalog_window(owner_conn, "2024-03-01 00:00", "2024-03-02 13:45")
+    add_catalog_window(owner_conn, "2024-03-02 13:45", "2024-03-04 00:00")
+    add_catalog_window(owner_conn, "2024-03-04 00:00", "2024-03-05 00:00", outcome="http_error")
+    add_catalog_window(owner_conn, "2024-03-05 00:00", "2024-03-06 00:00", min_magnitude=2.5)
+    set_coverage(owner_conn, "2024-03-01T00:00:00Z", "2024-03-06T00:00:00Z")
+    missing = [r["day_start"] for r in rows_of(owner_conn, "catalog-coverage-by-day")]
+    assert missing == [utc("2024-03-04 00:00"), utc("2024-03-05 00:00")]

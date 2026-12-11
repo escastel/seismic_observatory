@@ -61,8 +61,11 @@ rechazos.
 El país MUST obtenerse con una operación de punto dentro de polígono sobre la copia entregada de
 Natural Earth, en WGS84 (EPSG:4326), nunca a partir del texto de `place`. `ADM0_A3` es el
 identificador de la entidad tras comprobar su unicidad y MUST NOT tratarse como código ISO
-oficial. Un punto sin polígono queda con país nulo y se presenta como «Sin país asignado»; MUST
-NOT atribuirse al país más cercano ni clasificarse como error, y MUST permanecer en el análisis.
+oficial. Un punto sin polígono queda con país nulo y se presenta como «En el mar (sin país)»;
+MUST NOT atribuirse al país más cercano ni clasificarse como error, y MUST permanecer en el
+análisis (nunca se borra). La etiqueta es de presentación y MUST documentarse que agrupa todo
+punto fuera de los 177 polígonos de Natural Earth, incluidos puntos de costa o de islas pequeñas
+que esa escala no recoge.
 La regla para puntos sobre una frontera o con varias coincidencias MUST estar documentada y ser
 determinista.
 **Razón**: es la segunda fuente que convierte el proyecto en una integración y no en una copia
@@ -93,10 +96,12 @@ histórica.
 ### VII. Analítica derivada del estado actual y comparación equivalente
 Los recuentos, ventanas y distribuciones MUST calcularse desde la tabla de estado actual; MUST
 NOT mantenerse contadores incrementados por mensaje. Las ventanas son fijas de una hora UTC
-sobre el tiempo de ocurrencia, con extremo final excluido. Mapa, tabla y estadísticas MUST
-aplicar los mismos filtros. La comparación histórica MUST usar los mismos filtros de magnitud,
-tipo y ámbito en ambos periodos, MUST incluir en el denominador los días sin eventos y MUST
-mostrar ND cuando la media sea cero. Todo resultado MUST indicar periodo, filtros, unidad y
+sobre el tiempo de ocurrencia, con extremo final excluido; una serie diaria es la suma de las
+24 ventanas horarias UTC completas de cada día. Mapa, tabla y estadísticas MUST aplicar los
+mismos filtros. La comparación histórica, incluida la del mismo periodo del año anterior, MUST
+usar los mismos filtros de magnitud, tipo y ámbito en ambos periodos, MUST incluir en el
+denominador los días sin eventos y MUST mostrar ND cuando la media o el valor de referencia sea
+cero (también la variación). Todo resultado MUST indicar periodo, filtros, unidad y
 registros sin valor. Las conclusiones MUST NOT presentarse como predicción ni como evaluación de
 riesgo, y MUST advertir de que el periodo reciente puede estar incompleto.
 **Razón**: es lo que distingue un análisis con conclusiones de una colección de gráficos.
@@ -149,7 +154,9 @@ como superficie de ejecución de cuadernos de solo lectura.
   cinco obligatorios y MUST NOT arrancar con `docker compose up` sin pedirlos. El de cuadernos
   MUST conectarse con el rol de solo lectura, MUST publicarse únicamente en `127.0.0.1`, MUST
   protegerse con un token tomado de `.env`, y los cuadernos MUST NOT contener contraseñas ni
-  tokens en su código ni en la salida guardada.
+  tokens en su código ni en la salida guardada. Los cuadernos se versionan **sin salidas**; la
+  copia ejecutada que se entrega (`.ipynb` con salidas y su HTML) vive en `data/exports/`, MUST
+  NOT versionarse y MUST NOT mostrar secretos.
 - El authtoken de ngrok y cualquier credencial MUST NOT estar en Git ni en el frontend;
   `.env.example` no contiene secretos.
 - Quedan fuera de alcance Spark, Flink, Kubernetes y aprendizaje automático. Como **única
@@ -164,7 +171,21 @@ como superficie de ejecución de cuadernos de solo lectura.
   credenciales**, **sin conexión a ninguna base, broker ni API**, **sin más datos que la
   instantánea pública** (sin eventos sintéticos ni de reproducción, principio VI) y **sin entrada
   libre**. Los principios I y VI quedan intactos: la base, el broker y el Jupyter propio no se
-  publican nunca, y solo la API sale por el túnel público.
+  publican nunca, y solo la API sale por el túnel público. Además de lo que leen las consultas,
+  la instantánea pública PUEDE llevar **latitud, longitud y lugar** (`place`) de cada evento real,
+  que son datos públicos de USGS (enmienda 2.4.0); siguen excluidos `payload`, credenciales y
+  eventos sintéticos y de reproducción. El lugar solo se muestra y MUST NOT servir para asignar
+  país (principio IV).
+- **Tarea programada de actualización** (enmienda 2.4.0): una tarea diaria del Programador de
+  tareas de Windows en el equipo de la autora PUEDE (1) rellenar los huecos de magnitud ≥ 4 con el
+  catálogo de USGS, registrando cada consulta según el principio V, y (2) generar, verificar y
+  publicar la instantánea con el flujo documentado. MUST publicar solo si la verificación pasa;
+  el token de publicación vive solo en el almacén de credenciales del sistema, nunca en el
+  repositorio ni en el registro; cada ejecución MUST dejar un registro en una carpeta ignorada
+  por Git; si el stack no responde MUST terminar con un error claro y sin publicar; y MUST NOT
+  ejecutar `docker compose down -v` ni borrar datos. Lo único que PUEDE retirar son sus propios
+  registros caducados y las copias con fecha caducadas de la instantánea en su release, que son
+  derivadas y regenerables (enmienda 2.4.1).
 - El panel consulta la API propia cada 60 segundos y nunca USGS; el productor consulta USGS por
   su cuenta cada 60 segundos aproximadamente.
 - Una biblioteca nueva solo se añade si resuelve un requisito del enunciado y queda fijada.
@@ -212,7 +233,10 @@ Esta constitución prevalece sobre prácticas locales y sobre especificaciones a
 contradigan. Las fuentes normativas, por orden de precedencia, son: `resources/enunciado.md` y su
 rúbrica (copia local, no publicada), `resources/observatorio-sismico/CONTRATO-API.md`, las FAQ
 y la guía de entregables (que
-aclaran sin añadir requisitos) y esta constitución. Si un principio contradice el enunciado,
+aclaran sin añadir requisitos) y esta constitución. Para la entrega del cuadro de mando (cuaderno
+ejecutado y cuadro de mando), la rúbrica RA2 y el feedback del profesor (copia local en
+`resources/`, no publicada) son fuente normativa con la misma precedencia que el enunciado, y el
+objetivo es el nivel Excelente en sus siete criterios. Si un principio contradice el enunciado,
 prevalece el enunciado y la constitución MUST enmendarse.
 
 Toda enmienda modifica este archivo mediante un cambio revisable que describa su impacto en
@@ -225,4 +249,4 @@ límite; MINOR al añadir un principio, sección o requisito material; PATCH par
 cambio de significado. Cada plan MUST incluir una comprobación de cumplimiento constitucional
 antes del diseño y otra después, y cualquier excepción MUST quedar justificada por escrito.
 
-**Version**: 2.3.0 | **Ratified**: 2026-11-09 | **Last Amended**: 2026-12-02
+**Version**: 2.4.1 | **Ratified**: 2026-11-09 | **Last Amended**: 2026-12-11

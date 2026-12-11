@@ -1,0 +1,10 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.10, pytest-8.3.4, pluggy-1.7.0 -- /usr/local/bin/python3.11
+rootdir: /repo
+plugins: platformdirs-4.14.9, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/db/test_2024_does_not_change_2025_queries.py::test_2025_reference_values_match_the_known_events PASSED [ 50%]
+tests/db/test_2024_does_not_change_2025_queries.py::test_loading_2024_events_leaves_the_2025_references_unchanged PASSED [100%]
+
+============================== 2 passed in 1.98s ===============================

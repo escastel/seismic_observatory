@@ -128,7 +128,9 @@ Igual que en la sección «Cuadro de mando» de arriba: arranca el contenedor `j
 
 ## Generar, verificar y refrescar la instantánea
 
-La instantánea es el archivo `dashboard-snapshot.tar.gz` con su manifiesto público (`dashboard-snapshot.manifest.json`). Es lo que lee Colab y el panel. El formato, las comprobaciones y la URL de descarga están en [contracts/snapshot-format.md](../specs/018-colab-streamlit-dashboard/contracts/snapshot-format.md).
+La instantánea es el archivo `dashboard-snapshot.tar.gz` con su manifiesto público (`dashboard-snapshot.manifest.json`). Es lo que lee Colab y el panel. El formato, las comprobaciones y la URL de descarga están en [contracts/snapshot-format.md](../specs/018-colab-streamlit-dashboard/contracts/snapshot-format.md) y, para la **versión 2** (spec 019: latitud, longitud y lugar de cada evento, y 2024), en [contracts/snapshot-v2.md](../specs/019-fresh-comparable-data/contracts/snapshot-v2.md).
+
+**Dos releases.** El código actual lee la versión 2 del release `snapshot-v2`. El release `snapshot-latest` (versión 1) queda **congelado**: lo sigue leyendo la etiqueta `dashboard-colab-2`, que trae su propio código de la versión 1, y no se vuelve a tocar.
 
 En los comandos, el modo remoto lleva `-f compose.remote-db.yaml`; en local, quítalo. En Git Bash, `MSYS_NO_PATHCONV=1` evita que las rutas de contenedor se conviertan en rutas de Windows.
 
@@ -153,17 +155,15 @@ MSYS_NO_PATHCONV=1 docker compose -f compose.yaml -f compose.remote-db.yaml --pr
     /tmp/snapshots/AAAAMMDD-HHMM/dashboard-snapshot.tar.gz
 ```
 
-**4. Publicar.** Es una acción hacia el exterior: la hace la autora, o se hace con su confirmación expresa cada vez. Se publica en el release `snapshot-latest` del repositorio público. La primera vez se crea como **pre-release** para que no sea «el último release» del proyecto:
+**4. Publicar.** Es una acción hacia el exterior. Se publica en el release `snapshot-v2` del repositorio público, que la autora crea una vez como **pre-release** para que no sea «el último release» del proyecto:
 
 ```bash
-gh release create snapshot-latest --prerelease    # solo la primera vez
-gh release upload snapshot-latest data/snapshots/AAAAMMDD-HHMM/dashboard-snapshot.tar.gz \
-    data/snapshots/AAAAMMDD-HHMM/dashboard-snapshot.manifest.json --clobber
+gh release create snapshot-v2 --prerelease    # solo la primera vez, la autora
 ```
 
-Además se sube una copia con fecha, `dashboard-snapshot-AAAAMMDD.tar.gz`, que se conserva para reproducir evidencias (renómbrala antes de subirla). Los recursos se descargan sin credenciales desde `https://github.com/escastel/seismic_observatory/releases/download/snapshot-latest/<recurso>`.
+Después lo publica la tarea diaria (abajo), en este orden: copia con fecha `dashboard-snapshot-AAAAMMDD.tar.gz`, archivo y, al final, el manifiesto. Conserva las copias con fecha de los últimos 14 días y las de [deploy/daily/keep-snapshots.txt](../deploy/daily/keep-snapshots.txt), que citan las evidencias. Los recursos se descargan sin credenciales desde `https://github.com/escastel/seismic_observatory/releases/download/snapshot-v2/<recurso>`.
 
-**Refresco.** Es manual; no se automatiza. Se generan, se verifican y se publican de nuevo los dos recursos. El panel detecta la instantánea nueva en 15 minutos como máximo y recarga; Colab la usa en su siguiente ejecución. La hora de referencia se muestra siempre, y con más de 7 días el panel muestra un aviso de que los datos no son recientes.
+**Refresco.** Desde la spec 019 lo hace cada día la tarea programada [deploy/daily/refresh.sh](../deploy/daily/README.md), que encadena la generación, la verificación y la publicación de estos pasos (y antes completa el catálogo); también se puede lanzar a mano. El panel detecta la instantánea nueva en 15 minutos como máximo y recarga; Colab la usa en su siguiente ejecución. La hora de referencia se muestra siempre, y con más de 7 días el panel muestra un aviso de que los datos no son recientes.
 
 ## Panel de la instantánea en local
 

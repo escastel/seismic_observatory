@@ -81,6 +81,8 @@ data/*
 !data/.gitkeep
 # Public data snapshots for the dashboard (spec 018): generated, published as a release, never committed
 data/snapshots/
+# Daily refresh task logs (spec 019): local only, pruned after 30 days
+data/logs/
 db/seeds/*.jsonl
 *.dump
 *.sql.gz

@@ -1,0 +1,33 @@
+## Antes
+  source   | negative_depth_flag | ingested_before_rule | events 
+-----------+---------------------+----------------------+--------
+ usgs_feed | f                   | t                    |      5
+ usgs_feed | t                   | f                    |     24
+(2 rows)
+
+eventos: 35971 · huella de valores (sin quality_flags): c7d4459a28d4d2fd06dc344869068ca3
+## Simulación
+SIMULACIÓN: Eventos revisados: 35971
+SIMULACIÓN: Eventos sin versión vigente: 0
+SIMULACIÓN: Marca negative_depth: 5 eventos ganarían la marca
+  identificadores: ci41362271, hv75070747, nc75466932, uu80164581, uw714139391
+Resumen: eventos con cambios=5 (simulación: no se escribió nada; usa --apply para escribir)
+huella tras la simulación: c7d4459a28d4d2fd06dc344869068ca3
+## --apply (1.ª)
+Eventos revisados: 35971
+Eventos sin versión vigente: 0
+Marca negative_depth: 5 eventos han ganado la marca
+  identificadores: ci41362271, hv75070747, nc75466932, uu80164581, uw714139391
+Resumen: eventos con cambios=5
+## --apply (2.ª)
+Eventos revisados: 35971
+Eventos sin versión vigente: 0
+Resumen: eventos con cambios=0
+eventos: 35971 · huella tras aplicar: c7d4459a28d4d2fd06dc344869068ca3
+## Después
+  source   | negative_depth_flag | ingested_before_rule | events 
+-----------+---------------------+----------------------+--------
+ usgs_feed | t                   | f                    |     24
+ usgs_feed | t                   | t                    |      5
+(2 rows)
+

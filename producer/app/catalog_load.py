@@ -27,7 +27,8 @@ import sys
 import uuid
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -90,6 +91,8 @@ class LoadRequest:
     refresh: bool = False
     dry_run: bool = False
     list_gaps: bool = False
+    since_last: bool = False
+    overlap_days: int = 3
 
 
 def parse_instant(text: str) -> datetime:
@@ -98,6 +101,41 @@ def parse_instant(text: str) -> datetime:
     except ValueError as exc:
         raise UsageError(f"unreadable date {text!r}: use ISO 8601, for example 2025-01-01 or 2025-01-01T00:00:00Z") from exc
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def _number(text: str) -> float:
+    try:
+        return float(text)
+    except ValueError as exc:
+        raise UsageError(f"--min-magnitude must be a number, got {text!r}") from exc
+
+
+def since_last_window(last_end: datetime | None, overlap_days: int, now: datetime,
+                      filters: Filters) -> tuple[datetime, datetime] | None:
+    """Window of --since-last: (last end - overlap, today 00:00 UTC), or None when already up to date."""
+    if last_end is None:
+        magnitude = "" if filters.min_magnitude is None else f" con M ≥ {filters._magnitude()}"
+        raise UsageError(f"No hay ninguna carga previa del catálogo{magnitude}; "
+                         "carga primero el histórico con --start y --end")
+    start = (last_end - timedelta(days=overlap_days)).replace(second=0, microsecond=0)
+    end = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    return (start, end) if start < end else None
+
+
+LAST_END = """
+SELECT max(window_end) FROM extraction
+WHERE source = 'usgs_catalog' AND outcome = 'ok' AND request_params->>'endpoint' = 'query'
+  AND request_params->>'minmagnitude' IS NOT DISTINCT FROM $1::text
+  AND request_params->>'eventtype' IS NOT DISTINCT FROM $2::text
+"""
+
+
+async def last_catalog_end(pool: asyncpg.Pool, filters: Filters) -> datetime | None:
+    """Latest window_end of a correct catalog query with exactly these filters."""
+    params = filters.count_params(Interval(DEFAULT_START, DEFAULT_END))
+    magnitude = params.get("minmagnitude")
+    async with pool.acquire() as conn:
+        return await conn.fetchval(LAST_END, None if magnitude is None else str(magnitude), params.get("eventtype"))
 
 
 class _Parser(argparse.ArgumentParser):
@@ -117,10 +155,25 @@ def parse_request(argv: list[str], now: datetime) -> LoadRequest:
     parser.add_argument("--refresh", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--gaps", action="store_true")
+    parser.add_argument("--since-last", action="store_true")
+    parser.add_argument("--overlap-days", type=int, default=3)
     args = parser.parse_args(argv)
 
     if args.purpose not in PURPOSES:
         raise UsageError(f"--purpose must be one of {', '.join(PURPOSES)}")
+    if args.since_last:
+        conflicts = [flag for flag, used in (("--start", args.start), ("--end", args.end), ("--gaps", args.gaps),
+                                             ("--purpose gap_recovery", args.purpose != "historical_load")) if used]
+        if conflicts:
+            raise UsageError(f"--since-last cannot be combined with {', '.join(conflicts)}")
+        if args.overlap_days < 0:
+            raise UsageError("--overlap-days must be zero or more")
+        today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        min_magnitude = None if args.all_magnitudes else (4.0 if args.min_magnitude is None else _number(args.min_magnitude))
+        event_type = None if args.all_types else (args.event_type or "earthquake")
+        # The real window needs the database: resolve_since_last fills it in.
+        return LoadRequest(today, today, Filters(min_magnitude, event_type), "historical_load",
+                           args.refresh, args.dry_run, False, True, args.overlap_days)
     gap = args.purpose == "gap_recovery"
     if gap and not (args.start and args.end):
         raise UsageError("--purpose gap_recovery needs --start and --end (the producer's warning or --gaps gives them)")
@@ -136,10 +189,7 @@ def parse_request(argv: list[str], now: datetime) -> LoadRequest:
     if args.all_magnitudes or (gap and args.min_magnitude is None):
         min_magnitude = None
     elif args.min_magnitude is not None:
-        try:
-            min_magnitude = float(args.min_magnitude)
-        except ValueError as exc:
-            raise UsageError(f"--min-magnitude must be a number, got {args.min_magnitude!r}") from exc
+        min_magnitude = _number(args.min_magnitude)
     else:
         min_magnitude = 4.0
     if args.all_types or (gap and args.event_type is None):
@@ -401,12 +451,22 @@ async def _run(settings: CatalogLoaderSettings, request: LoadRequest) -> int:
     producer = AIOKafkaProducer(bootstrap_servers=settings.kafka.bootstrap_servers, acks="all")
     await retry(producer.start, description="connecting to Kafka", log=logger)
     try:
+        if request.since_last:
+            window = since_last_window(await last_catalog_end(pool, request.filters), request.overlap_days,
+                                       datetime.now(timezone.utc), request.filters)
+            if window is None:
+                print("Catálogo al día")
+                return EXIT_OK
+            request = replace(request, start=window[0], end=window[1])
         if request.list_gaps:
             from .gaps import report_gaps   # spec 003, US4
 
             return await report_gaps(settings, pool, print)
         summary = await CatalogLoader(settings, pool, producer).run(request)
         return summary.exit_code
+    except UsageError as exc:
+        print(f"catalog-loader: {exc}", file=sys.stderr)
+        return EXIT_USAGE
     except (LoadError, IntervalTooLarge) as exc:
         print(f"ERROR: {exc}\nWhat was completed is kept; run the same command again to continue.", file=sys.stderr)
         return EXIT_ERROR

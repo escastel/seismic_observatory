@@ -5,7 +5,7 @@ version, so that the generator, the verifier and the embedded engine cannot drif
 No imports: it must load anywhere (Colab, the jupyter container, tests).
 """
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # 2 (spec 019): event_current gains latitude, longitude and place
 
 # Table -> ordered (column, PostgreSQL type). The CSV header must be exactly these names, in order.
 TABLES = {
@@ -19,6 +19,9 @@ TABLES = {
         ("country_id", "text"),
         ("quality_flags", "text[] NOT NULL"),
         ("first_ingested_at", "timestamptz NOT NULL"),
+        ("latitude", "double precision NOT NULL"),  # in [-90, 90]
+        ("longitude", "double precision NOT NULL"),  # in [-180, 180]
+        ("place", "text"),  # as in the database, UTF-8; empty when missing
     ),
     "event_version": (
         ("event_id", "text NOT NULL"),
