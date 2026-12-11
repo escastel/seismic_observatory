@@ -259,3 +259,45 @@ FROM core.excluded_event x
 WHERE x.event_id NOT LIKE 'synthetic-%'
 GROUP BY 1
 ORDER BY 1;
+
+-- name: negative-depth-diagnosis
+-- Denominador: terremotos reales actuales con profundidad negativa (event_current, sin sintéticos), por fuente, con o sin la marca negative_depth y antes o después de la entrada de la regla (2026-11-16 08:18 UTC, first_ingested_at).
+SELECT e.source,
+       ('negative_depth' = ANY (e.quality_flags)) AS negative_depth_flag,
+       (e.first_ingested_at < timestamptz '2026-11-16 08:18:00+00') AS ingested_before_rule,
+       count(*) AS events
+FROM core.event_current e
+WHERE e.depth_km < 0
+  AND e.event_id NOT LIKE 'synthetic-%'
+  AND NOT ('synthetic' = ANY (e.quality_flags))
+GROUP BY e.source, 2, 3
+ORDER BY e.source, 2, 3;
+
+-- name: catalog-coverage-by-day
+-- Denominador: días UTC cuyo inicio cae en [dash.coverage_start, dash.coverage_end) (variables de sesión obligatorias, set_config con valor enlazado); una fila por día que la unión de las ventanas [window_start, window_end) de las consultas correctas de datos del catálogo (usgs_catalog, outcome = 'ok', endpoint query, M ≥ 4, earthquake) no cubre entero; debe devolver 0 filas.
+WITH bounds AS (
+    SELECT date_trunc('day', current_setting('dash.coverage_start')::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS first_day,
+           current_setting('dash.coverage_end')::timestamptz AS end_at
+),
+days AS (
+    -- 24 h is a fixed duration: a calendar '1 day' would depend on the session time zone.
+    SELECT gs AS day_start, gs + interval '24 hours' AS day_end
+    FROM bounds b,
+         generate_series(b.first_day, b.end_at - interval '1 microsecond', interval '24 hours') AS gs
+)
+SELECT d.day_start, d.day_end
+FROM days d
+CROSS JOIN (
+    -- Union of the windows: a day split between several intervals still counts as covered.
+    SELECT coalesce(range_agg(tstzrange(x.window_start, x.window_end, '[)')), '{}'::tstzmultirange) AS covered
+    FROM core.extraction x
+    WHERE x.source = 'usgs_catalog'
+      AND x.outcome = 'ok'
+      AND x.request_params->>'endpoint' = 'query'
+      AND (x.request_params->>'minmagnitude')::numeric = 4
+      AND x.request_params->>'eventtype' = 'earthquake'
+      AND x.window_start IS NOT NULL
+      AND x.window_end IS NOT NULL
+) c
+WHERE NOT c.covered @> tstzrange(d.day_start, d.day_end, '[)')
+ORDER BY d.day_start;

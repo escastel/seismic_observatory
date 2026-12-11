@@ -431,6 +431,12 @@ Otras opciones (todas con `docker compose run --rm catalog-loader --help`):
 # Ampliación con 2026 hasta una fecha, con el mismo filtro
 docker compose run --rm catalog-loader --start 2026-01-01 --end 2026-11-15
 
+# 2024 completo, para comparar cualquier periodo de 2025 con el mismo del año anterior (spec 019)
+docker compose run --rm catalog-loader --start 2024-01-01 --end 2025-01-01
+
+# Desde la última carga correcta (menos 3 días de solape) hasta hoy a las 00:00 UTC (spec 019)
+docker compose run --rm catalog-loader --since-last
+
 # Ver qué se descargaría, sin descargar ni publicar
 docker compose run --rm catalog-loader --dry-run
 ```
@@ -469,6 +475,34 @@ docker compose run --rm catalog-loader --purpose gap_recovery --start <inicio> -
 ```
 
 La recuperación trae todas las magnitudes del periodo, como el feed, y no duplica nada.
+
+### Actualización diaria automática (spec 019)
+
+Una tarea del Programador de tareas de Windows mantiene los datos al día sin intervención. Cada
+mañana, con el equipo encendido y el stack arrancado (en modo local o remoto; lo detecta sola):
+
+1. Comprueba que Docker y los servicios están sanos. Si no lo están, termina con un mensaje que
+   dice qué falta y cómo arrancarlo, y no publica nada.
+2. Completa el catálogo de magnitud ≥ 4 con `catalog-loader --since-last`. Si USGS no responde,
+   lo deja para el día siguiente.
+3. Espera a que el consumidor termine y genera y verifica la instantánea pública (versión 2, con
+   latitud, longitud y lugar).
+4. La publica en el release `snapshot-v2` con GitHub CLI, cuyo token vive en el Administrador de
+   credenciales de Windows, y retira las copias con fecha de más de 14 días.
+
+Cada ejecución deja un registro sin secretos en `data/logs/daily-refresh/`. Instalación, ejecución
+a mano, desinstalación y códigos de salida: [deploy/daily/README.md](deploy/daily/README.md).
+
+### Marcas de calidad de filas antiguas
+
+Las marcas se calculan al procesar cada mensaje. Las filas escritas antes de que existiera una
+regla la reciben con `quality-reflag`, que aplica las reglas vigentes al original guardado de la
+versión actual y solo **añade** marcas, sin cambiar valores ni recuentos:
+
+```bash
+docker compose run --rm consumer python -m app.reflag            # simulación
+docker compose run --rm consumer python -m app.reflag --apply    # escribe
+```
 
 ### Originales del feed
 

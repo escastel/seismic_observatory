@@ -30,7 +30,8 @@ from dashboard.schema import (
     column_names,
 )
 
-RELEASE_BASE_URL = "https://github.com/escastel/seismic_observatory/releases/download/snapshot-latest/"
+RELEASE_BASE_URL = "https://github.com/escastel/seismic_observatory/releases/download/snapshot-v2/"
+MAX_ARCHIVE_BYTES = 10 * 1000 * 1000
 BASE_URL_ENV = "DASHBOARD_SNAPSHOT_BASE_URL"
 ARCHIVE_NAME = "dashboard-snapshot.tar.gz"
 MANIFEST_NAME = "dashboard-snapshot.manifest.json"
@@ -50,6 +51,8 @@ PROJECTION_FILTERS = {
 MSG_CORRUPT = "La instantánea está corrupta o incompleta (la huella no coincide)"
 MSG_ENTRIES = "El archivo contiene entradas inesperadas"
 MSG_SYNTHETIC = "La instantánea contiene datos sintéticos"
+MSG_COORDINATES = "La tabla core.event_current tiene coordenadas fuera de rango"
+MSG_TOO_BIG = "La instantánea supera 10 MB"
 
 
 class SnapshotError(RuntimeError):
@@ -118,6 +121,25 @@ def _check_not_synthetic(entries):
         raise SnapshotError(MSG_SYNTHETIC)
 
 
+def _check_coordinates(entries):
+    """Step 4b: latitude and longitude present and inside [-90, 90] / [-180, 180]."""
+    header, rows = _read_csv(entries["event_current.csv"])
+    lat_at, lon_at = header.index("latitude"), header.index("longitude")
+    for row in rows:
+        try:
+            lat, lon = float(row[lat_at]), float(row[lon_at])
+        except ValueError:
+            raise SnapshotError(MSG_COORDINATES) from None
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):  # also rejects NaN
+            raise SnapshotError(MSG_COORDINATES)
+
+
+def _check_size(path):
+    """Step 4c: the archive is under 10 MB."""
+    if Path(path).stat().st_size >= MAX_ARCHIVE_BYTES:
+        raise SnapshotError(MSG_TOO_BIG)
+
+
 def _check_integrity(entries):
     """Step 6: every event_version.event_id and every non-null country_id exists."""
     header, rows = _read_csv(entries["event_current.csv"])
@@ -151,12 +173,14 @@ def verify(archive, manifest=None):
         raise SnapshotError(MSG_CORRUPT)
 
     entries = _read_entries(archive)
+    _check_size(archive)  # step 4c, early: an oversized archive is never parsed
 
     inner = json.loads(entries[MANIFEST_ENTRY])
     version = inner.get("schema_version")
     if version != SCHEMA_VERSION:
         raise SnapshotError(f"Esta instantánea es de la versión {version} y este cuaderno espera la {SCHEMA_VERSION}")
     _check_columns(entries)
+    _check_coordinates(entries)
     _check_not_synthetic(entries)
     _check_integrity(entries)
     return inner
@@ -234,6 +258,7 @@ def generate(connect, out_dir, queries_path, now_schema=None):
 
     # Same guards as the verification, before anything is written.
     _check_columns(entries)
+    _check_coordinates(entries)
     _check_not_synthetic(entries)
 
     generated_at = dt.datetime.now(dt.timezone.utc).isoformat()
@@ -258,7 +283,14 @@ def generate(connect, out_dir, queries_path, now_schema=None):
     entries[EXPECTED_ENTRY] = _dump(expected)
 
     archive = out_dir / ARCHIVE_NAME
-    _write_archive(archive, entries)
+    # Step 4c before publishing anything: build aside, check the size, then move into place.
+    partial = archive.with_name(archive.name + ".partial")
+    try:
+        _write_archive(partial, entries)
+        _check_size(partial)
+        os.replace(partial, archive)
+    finally:
+        partial.unlink(missing_ok=True)
     public = dict(manifest)
     public["archive"] = {"name": ARCHIVE_NAME, "bytes": archive.stat().st_size, "sha256": _file_sha256(archive)}
     manifest_path = out_dir / MANIFEST_NAME

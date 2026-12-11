@@ -1,0 +1,80 @@
+........................................................................ [  5%]
+........................................................................ [ 11%]
+........................................................................ [ 16%]
+........................................................................ [ 22%]
+........................................................................ [ 28%]
+........................................................................ [ 33%]
+........................................................................ [ 39%]
+........................................................................ [ 45%]
+......................F......................F.......................... [ 50%]
+........................................................................ [ 56%]
+........................................................................ [ 61%]
+........................................................................ [ 67%]
+........................................................................ [ 73%]
+........................................................................ [ 78%]
+........................................................................ [ 84%]
+........................................................................ [ 90%]
+........................................................................ [ 95%]
+........................................................                 [100%]
+=================================== FAILURES ===================================
+____________________ test_query_file_has_every_named_query _____________________
+
+    def test_query_file_has_every_named_query() -> None:
+>       assert set(QUERIES) == EXPECTED_NAMES
+E       AssertionError: assert {'catalog-cov...minutes', ...} == {'completenes...minutes', ...}
+E         
+E         Extra items in the left set:
+E         'negative-depth-diagnosis'
+E         'catalog-coverage-by-day'
+E         Use -v to get more diff
+
+tests/db/test_quality_queries.py:169: AssertionError
+_______________________ test_query_file_runs_every_query _______________________
+
+known = <psycopg.Connection [IDLE] (host=postgres user=observatorio database=observatory_test) at 0x742037ae39d0>
+
+    def test_query_file_runs_every_query(known: psycopg.Connection) -> None:
+        for name in QUERIES:
+>           rows_of(known, name)
+
+tests/db/test_quality_queries.py:303: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/db/test_quality_queries.py:72: in rows_of
+    cursor = conn.execute(QUERIES[name])
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [IDLE] (host=postgres user=observatorio database=observatory_test) at 0x742037ae39d0>
+query = "-- Denominador: días UTC cuyo inicio cae en [dash.coverage_start, dash.coverage_end) (variables de sesión obligatoria...x.window_end IS NOT NULL\n) c\nWHERE NOT c.covered @> tstzrange(d.day_start, d.day_end, '[)')\nORDER BY d.day_start;\n"
+params = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UndefinedObject: unrecognized configuration parameter "dash.coverage_start"
+
+/usr/local/lib/python3.11/site-packages/psycopg/connection.py:251: UndefinedObject
+=========================== short test summary info ============================
+FAILED tests/db/test_quality_queries.py::test_query_file_has_every_named_query
+FAILED tests/db/test_quality_queries.py::test_query_file_runs_every_query - p...
+2 failed, 1278 passed, 1 skipped in 401.99s (0:06:41)
+
+
+--- Corrección (2026-12-11) ---
+Los 2 fallos eran tests/db/test_quality_queries.py, que fija la lista de consultas de quality.sql y no conocía las dos nuevas (y catalog-coverage-by-day necesita sus variables de sesión). Se actualizó la lista, se fijan las variables y se añadieron dos pruebas de comportamiento.
+pytest tests/db/test_quality_queries.py -q → 26 passed in 8.24s
+Panel (imagen aparte): bash tests/dashboard/run_app_tests.sh → 35 passed
+Resultado: 1.278 + 2 corregidas (+2 nuevas), 1 omitida (test_app.py, que va en su imagen), 0 fallos.

@@ -1,0 +1,5 @@
+# Copias con fecha del release snapshot-v2 que la poda diaria nunca borra.
+# Un nombre por línea, por ejemplo: dashboard-snapshot-20261211.tar.gz
+# Las líneas que empiezan por # y las vacías se ignoran.
+# Añade aquí las copias que citen las evidencias (docs/evidence/).
+dashboard-snapshot-20261211.tar.gz

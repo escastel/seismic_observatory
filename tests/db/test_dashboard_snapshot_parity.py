@@ -59,14 +59,16 @@ class Parity:
 
 def add_event(conn: psycopg.Connection, event_id: str, event_time: datetime, *, source: str = "usgs_feed",
               magnitude: float | None = 4.0, mag_type: str | None = "ml", depth_km: float | None = 10.0,
-              country_id: str | None = None, flags: list[str] | None = None, revisions: int = 0) -> None:
+              country_id: str | None = None, flags: list[str] | None = None, revisions: int = 0,
+              longitude: float = -3.7, latitude: float = 40.4, place: str | None = "Madrid, Spain") -> None:
     """Insert one event through the model's own function (plus extra versions); ingestion at +3 min."""
     for revision in range(revisions + 1):
         apply_version(
             conn,
             Version(event_id, event_time + MINUTE + revision * HOUR, event_time=event_time, magnitude=magnitude,
                     mag_type=mag_type, depth_km=depth_km, country_id=country_id,
-                    quality_flags=list(flags or []), source=source),
+                    quality_flags=list(flags or []), source=source, longitude=longitude, latitude=latitude,
+                    place=place),
             Message("earthquakes.live", 0, next(_offsets)),
         )
     # The ingestion time would be the real clock: pin it next to the fixed one.
@@ -109,10 +111,11 @@ def build_known_data(conn: psycopg.Connection, scenario: str) -> None:
 
     # View 1 period [H - 24 h, H); window_hours 24.
     add_event(conn, "p-a", H - 3 * HOUR - 30 * MINUTE, magnitude=4.2, country_id=a, revisions=2)
-    add_event(conn, "p-b", H - HOUR, magnitude=5.0, country_id=b)
+    add_event(conn, "p-b", H - HOUR, magnitude=5.0, country_id=b, place=None)
     add_event(conn, "p-c", H - 5 * HOUR, source="usgs_catalog", magnitude=3.1, depth_km=5.0)
     add_event(conn, "p-d", H - 6 * HOUR, magnitude=None, mag_type=None, depth_km=None)
-    add_event(conn, "p-e", H - 10 * HOUR, source="usgs_catalog", magnitude=2.0, country_id=a)
+    add_event(conn, "p-e", H - 10 * HOUR, source="usgs_catalog", magnitude=2.0, country_id=a,
+              longitude=180.0, latitude=-90.0, place="12 km al NE de Región de Murcia, España")
     add_event(conn, "p-f", H - 12 * HOUR, magnitude=6.1, country_id=a, flags=["negative_depth"], depth_km=-2.0)
     add_event(conn, "p-g", H - 24 * HOUR, source="usgs_catalog", magnitude=4.0, country_id=a)
     add_event(conn, "p-end", H, magnitude=4.5, country_id=a)  # outside: the end is excluded
@@ -294,6 +297,18 @@ def test_snapshot_has_exactly_the_data_model_columns(parity: Parity) -> None:
             "SELECT table_name, array_agg(column_name::text ORDER BY ordinal_position) FROM information_schema.columns "
             "WHERE table_schema = 'core' GROUP BY table_name").fetchall()
     assert {name: cols for name, cols in loaded} == {t: column_names(t) for t in TABLES}
+
+
+def test_coordinates_and_place_match_event_by_event(parity: Parity) -> None:
+    """Snapshot v2 (spec 019): latitude, longitude and place equal the base, NULL and accents included."""
+    query = "SELECT event_id, latitude, longitude, place FROM core.event_current WHERE event_id IN ('p-a', 'p-b', 'p-e')"
+    with psycopg.connect(conninfo("owner", parity.source_db)) as source, psycopg.connect(parity.snap_uri) as snap:
+        want = {r[0]: r[1:] for r in source.execute(query).fetchall()}
+        got = {r[0]: r[1:] for r in snap.execute(query).fetchall()}
+    assert want == got
+    assert got["p-b"][2] is None
+    assert got["p-e"] == (-90.0, 180.0, "12 km al NE de Región de Murcia, España")
+    assert got["p-a"] == (40.4, -3.7, "Madrid, Spain")
 
 
 def test_no_forbidden_column_anywhere(parity: Parity) -> None:

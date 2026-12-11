@@ -208,6 +208,18 @@ aviso ya no esté en el log. No se automatiza: el enunciado pide explicar cómo 
 hueco y la recuperación manual se puede demostrar sin añadir complejidad. Evidencia:
 [gap-recovery.md](evidence/003/gap-recovery.md).
 
+**Catálogo continuo de M ≥ 4 (spec 019).** La enmienda 2.4.0 de la constitución permite una tarea
+diaria que mantiene continuo el catálogo de magnitud ≥ 4 con `catalog-loader --since-last`: desde
+el final de la última carga correcta con esos filtros, menos 3 días de solape para recoger
+revisiones, hasta hoy a las 00:00 UTC. Es una carga normal del catálogo, no una recuperación de
+huecos del feed, para no dar por recuperado un hueco de magnitudes menores. Los huecos del feed se
+siguen avisando y recuperando a mano como arriba. Además se carga 2024 completo, para que cualquier
+periodo de 2025 tenga el mismo periodo del año anterior; la consulta `catalog-coverage-by-day` de
+`db/queries/quality.sql` lista los días sin cubrir. Prueba en local con marzo de 2024: 1.122
+eventos en la base y 1.122 en el fichero descargado, repetir no cambia nada y 0 días sin cubrir
+([v4-v5-v7](evidence/019/v4-v5-v7-load-2024-local.md), [v8](evidence/019/v8-since-last-local.md)).
+La carga de 2024 en la base en uso la hace la autora (V13).
+
 ### Limitaciones del alcance
 
 - **Instantánea del catálogo.** El histórico es el catálogo tal como estaba en la fecha de
@@ -354,6 +366,30 @@ aplica las reglas vigentes a cada fila pendiente, en el espacio de su topic, esc
 fecha y el resultado. Es idempotente y no borra nada. Evidencia:
 [reprocess.md](evidence/004/reprocess.md).
 
+### Re-marcar con las reglas vigentes (spec 019)
+
+**Hallazgo.** En la instantánea pública del 2026-12-02 (35.294 eventos reales) había 36 eventos con
+profundidad negativa y solo 31 con la marca `negative_depth`. Los 5 sin marca son del feed, de
+magnitud < 2,5, y se escribieron entre el 2026-11-15 00:47 y el 2026-11-16 07:53 UTC; la regla
+entró en el consumidor el 2026-11-16 a las 08:18 UTC (commit `25ca613`, spec 004) y los 31
+marcados se ingirieron todos después. Ninguno de los 5 ha recibido una versión posterior, así que
+su estado actual nunca se recalculó (principio II). La regla es correcta; faltaba reaplicarla.
+
+**Acción.** `quality-reflag` aplica el validador vigente al original guardado de la versión actual
+de cada evento y solo **añade** las marcas que faltan (sin `future_time`, que depende del momento
+de la ingesta). No cambia valores, versiones ni recuentos, y es idempotente.
+
+| Conjunto (base local, 35.971 eventos) | Antes | Después |
+|---|---|---|
+| Profundidad negativa con marca | 24 | 29 |
+| Profundidad negativa sin marca | 5 | 0 |
+| Huella de las columnas de valor | `c7d4459a…` | `c7d4459a…` (igual) |
+| Otras marcas añadidas | — | 0 |
+
+Evidencia: [v1-negative-depth.md](evidence/019/v1-negative-depth.md) y
+[v2-v3-reflag-local.txt](evidence/019/v2-v3-reflag-local.txt). En la base en uso lo aplica la
+autora (V13 de la spec 019).
+
 ### Casos sintéticos
 
 Para probar el consumidor sin inventar errores en los datos reales hay 30 casos dañados a
@@ -366,9 +402,9 @@ excluyen; la variante `-synthetic-only` de cada una los cuenta aparte: 1.013 eve
 
 ### Limitaciones
 
-- Las marcas de calidad solo se asignan al procesar un mensaje: los eventos guardados antes de
-  esta regla (2025 y el feed anterior) no están re-marcados; las consultas usan las columnas
-  para cifras como la profundidad negativa.
+- Las marcas de calidad solo se asignan al procesar un mensaje. Los eventos guardados antes de
+  una regla no la tienen hasta que se ejecuta `quality-reflag` (apartado siguiente, spec 019);
+  las consultas usan las columnas para cifras como la profundidad negativa.
 - Ninguna comprobación demuestra la exactitud física de una magnitud.
 - El feed lleva solo unas horas de datos reales: los porcentajes del feed son frágiles y las cifras
   del feed crecen con el tiempo (las de esta sección son del 2026-11-16).

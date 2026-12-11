@@ -45,7 +45,7 @@ def fails(archive, message, manifest=None):
 
 def test_valid_snapshot_verifies_and_passes_selfcheck(good):
     inner = snapshot.verify(good, support.public_manifest(good))
-    assert inner["schema_version"] == 1
+    assert inner["schema_version"] == 2
     eng = engine.open_snapshot(good, support.QUERIES_PATH)
     try:
         eng.selfcheck()
@@ -97,9 +97,9 @@ def test_step2_duplicate_entry(mutate):
 
 def test_step3_other_schema_version(mutate):
     def bump(entries):
-        entries[MANIFEST_ENTRY] = json.dumps(support.manifest_for(entries, schema_version=2)).encode()
+        entries[MANIFEST_ENTRY] = json.dumps(support.manifest_for(entries, schema_version=3)).encode()
 
-    fails(mutate(bump), "Esta instantánea es de la versión 2 y este cuaderno espera la 1")
+    fails(mutate(bump), "Esta instantánea es de la versión 3 y este cuaderno espera la 2")
 
 
 def test_step4_extra_column(mutate):
@@ -128,14 +128,15 @@ def _event_rows(*extra):
 
 
 def test_step5_synthetic_by_id_prefix(mutate):
-    row = ["synthetic-1", "usgs_feed", "2026-11-20 10:00:00+00", "3", "ml", "5", "ES", "{}", "2026-11-20 10:01:00+00"]
+    row = ["synthetic-1", "usgs_feed", "2026-11-20 10:00:00+00", "3", "ml", "5", "ES", "{}", "2026-11-20 10:01:00+00",
+           "1", "1", ""]
     entries = support.sample_entries({"event_current": _event_rows(row)})
     fails(mutate(lambda e: e.update(entries)), snapshot.MSG_SYNTHETIC)
 
 
 def test_step5_synthetic_by_flag(mutate):
     row = ["us0777", "usgs_feed", "2026-11-20 10:00:00+00", "3", "ml", "5", "ES", '{negative_depth,synthetic}',
-           "2026-11-20 10:01:00+00"]
+           "2026-11-20 10:01:00+00", "1", "1", ""]
     entries = support.sample_entries({"event_current": _event_rows(row)})
     fails(mutate(lambda e: e.update(entries)), "La instantánea contiene datos sintéticos")
 
@@ -211,7 +212,7 @@ def test_download_missing_resource_gives_clear_message(tmp_path):
 
 def test_default_base_url_is_the_public_release(monkeypatch):
     monkeypatch.delenv(snapshot.BASE_URL_ENV, raising=False)
-    assert snapshot.base_url() == "https://github.com/escastel/seismic_observatory/releases/download/snapshot-latest/"
+    assert snapshot.base_url() == "https://github.com/escastel/seismic_observatory/releases/download/snapshot-v2/"
 
 
 # --- generate --------------------------------------------------------------------------------
@@ -222,8 +223,10 @@ def origin(tmp_path_factory):
     pgserver = pytest.importorskip("pgserver")
     server = pgserver.get_server(str(tmp_path_factory.mktemp("origin")), cleanup_mode="stop")
     uri = server.get_uri()
-    synthetic = ["synthetic-1", "usgs_feed", "2026-11-20 10:00:00+00", "3", "ml", "5", "ES", "{}", "2026-11-20 10:01:00+00"]
-    flagged = ["us0555", "usgs_feed", "2026-11-20 10:00:00+00", "3", "ml", "5", "ES", "{synthetic}", "2026-11-20 10:01:00+00"]
+    synthetic = ["synthetic-1", "usgs_feed", "2026-11-20 10:00:00+00", "3", "ml", "5", "ES", "{}", "2026-11-20 10:01:00+00",
+                 "1", "1", ""]
+    flagged = ["us0555", "usgs_feed", "2026-11-20 10:00:00+00", "3", "ml", "5", "ES", "{synthetic}", "2026-11-20 10:01:00+00",
+               "1", "1", ""]
     rows = {
         "event_current": [*support.SAMPLE_ROWS["event_current"], synthetic, flagged],
         "event_version": [*support.SAMPLE_ROWS["event_version"], ["synthetic-1"], ["us0555"]],
