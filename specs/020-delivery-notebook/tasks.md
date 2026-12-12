@@ -129,6 +129,20 @@ S1, S2, H1 y H3 no comparten ficheros y pueden ir a la vez. H2 empieza cuando A0
 - [X] T038 [A0] Actualizar la memoria del proyecto (estado de la 020, decisiones de la autora, lo pendiente de la autora)
 - [X] T039 [A0] Enseñar a la autora `git status` y la lista de ficheros a añadir uno a uno; **pedir permiso** para el commit, el push y el PR
 
+## Phase 11: Copia ejecutada en el repositorio (enmienda 2.5.0, rama `020-executed-notebook`)
+
+Petición de la autora tras el merge del PR #26: versionar el cuaderno ejecutado y sus HTML en una carpeta cuyo nombre no
+mencione la entrega. Sustituye a FR-034 en lo que contradiga (el cuaderno ya no se versiona sin salidas).
+
+- [X] T040 [A0] Enmienda 2.5.0 de la constitución: `notebooks/03-entrega.ipynb` PUEDE versionarse ejecutado contra la base en uso, con sus HTML en `notebook-html/`; solo la última ejecución, salida de la exportación y con el mismo código que el cuaderno versionado (aprobada por la autora el 2026-12-12)
+- [X] T041 [A0] `deploy/publish_delivery.py` (solo biblioteca estándar): copia la última copia de `data/exports/` a `notebooks/` y `notebook-html/` si el código coincide, no hay celdas sin ejecutar ni errores, y no hay IPv4, palabras prohibidas ni recursos externos; `--check-only`
+- [X] T042 [A0] `tests/notebook/check_delivery.py` punto 1: acepta un cuaderno versionado con salidas si estas no filtran nada, y las vacía antes de ejecutar
+- [X] T043 [A0] Publicar la copia de Azure `20261212-0108`, comprobar el cuaderno publicado en modo base local y en modo instantánea, y guardar `docs/evidence/020/n17-published-copy.txt`
+- [X] T044 [A0] Actualizar `README.md`, `notebooks/README.md`, `docs/report.md`, `plan.md`, la guía local de la autora y la memoria
+- [X] T046 [A0] Renombrar a petición de la autora: `notebooks/03-entrega.ipynb` → `notebooks/dashboard.ipynb`, y los HTML a `notebook-html/dashboard.html` y `notebook-html/dashboard-cuadro.html` (copias en `data/exports/` como `dashboard-<marca>.*`); el texto del cuaderno deja de hablar de «entrega»; `notebooks/README.md` describe solo este cuaderno y la instantánea y el panel pasan a `docs/snapshot.md`
+- [X] T047 [AUT] Volver a exportar contra la base en uso y publicar con `deploy/publish_delivery.py` (el código cambió con el nombre, la copia 0108 ya no coincide)
+- [X] T045 [A0] **Pedir permiso** para el commit, el push y el PR; después del merge, para la etiqueta `dashboard-colab-3` sobre `main`
+
 ## Dependencies & Execution Order
 
 - Setup (T001–T004) → Foundational (T005–T009) → US1 → US2 → US3 (el cuaderno se escribe en orden de fases) → US6 → US4 → US5 → US7 → Polish.

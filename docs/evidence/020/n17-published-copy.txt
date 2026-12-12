@@ -1,0 +1,65 @@
+# N17 · Copia ejecutada publicada en el repositorio (enmienda 2.5.0)
+# Nota: primera prueba, con los nombres anteriores (03-entrega.*). Tras el cambio de nombre a dashboard.* (T046) la copia se
+# vuelve a exportar y publicar; ver el final del fichero.
+# Fecha: 2026-12-12T01:21:36Z
+
+Esperado: la copia exportada contra la base en uso (marca 20261212-0108, «modo remoto, por el túnel») se publica sin
+cambiar el código del cuaderno, sin secretos ni recursos externos, y el cuaderno publicado sigue pasando el comprobador.
+
+$ py deploy/publish_delivery.py --check-only   (después de publicar: la copia y el cuaderno versionado coinciden)
+  Copia 20261212-0108
+  OK: comprobaciones superadas (--check-only, no se copia nada)
+
+Pruebas negativas del script:
+  CHECK_FORBIDDEN_WORDS=terremotos -> FALLO en los 3 ficheros, «No se publica nada (3 problemas)», exit=1
+  marca inexistente 20990101-0000 -> «Faltan ficheros de la copia», exit=1
+
+Ficheros publicados (bytes, LF, sin CR):
+   8712163 notebooks/03-entrega.ipynb
+   8799426 notebook-html/03-entrega.html
+   8358132 notebook-html/03-entrega-cuadro.html
+  25869721 total
+
+Barrido independiente: ninguna contraseña, host, URL de conexión, clave, ngrok ni dominio de Azure; la única
+cadena con forma de IPv4 (12.4.84.32) es parte del trazado SVG del logotipo de plotly.js, dentro del bloque de
+plotly.js que el comprobador excluye.
+
+Comprobador sobre el cuaderno publicado (con salidas guardadas):
+
+$ docker compose --profile notebook run --rm --no-deps -T -e DB_HOST=postgres -e DB_PORT=5432 jupyter python -I - < tests/notebook/check_delivery.py
+  Punto 1: copia ejecutada publicada (7 celdas con salidas guardadas), revisadas sin secretos
+  Cuaderno ejecutado: 03-entrega.ipynb
+  Cuadro autónomo: 7.4 MB; HTML de nbconvert: 7.9 MB
+  Punto 7: 36730 filas = delivery-count; los 4 KPI de pandas = delivery-default-summary
+  OK: todas las comprobaciones superadas (exit=0)
+
+$ bash tests/notebook/run_snapshot_mode.sh data/snapshots/20261212-0020
+  Punto 1: copia ejecutada publicada (7 celdas con salidas guardadas), revisadas sin secretos
+  Punto 7: 51917 filas = delivery-count; los 4 KPI de pandas = delivery-default-summary
+  Punto 8: 8 de 8 combinaciones iguales entre JS y pandas (recuentos exactos, decimales a 1e-9)
+  Punto 9: sin variables de la base; origen instantánea declarado
+  OK: todas las comprobaciones superadas (exit=0)
+
+La ejecución del comprobador es en memoria: no reescribe el cuaderno publicado.
+
+Resultado: SUPERADO
+
+## Publicación definitiva con los nombres nuevos (T046, T047) · 2026-12-12T01:29:54Z
+
+La autora exportó contra la base en uso (copia 20261212-0128, «modo remoto, por el túnel») y publicó con
+deploy/publish_delivery.py. Comprobación posterior:
+
+$ py deploy/publish_delivery.py --check-only
+  Copia 20261212-0128
+  OK: comprobaciones superadas (--check-only, no se copia nada)
+
+- notebooks/dashboard.ipynb: 7 celdas de código, las 7 con salidas, 0 salidas de error.
+- Barrido de notebooks/dashboard.ipynb, notebook-html/dashboard.html y notebook-html/dashboard-cuadro.html: ninguna contraseña,
+  host, URL de conexión, clave, ngrok, dominio de Azure ni el nombre antiguo 03-entrega; sin CR (LF).
+- Tamaños:
+     8712154 notebooks/dashboard.ipynb
+     8799417 notebook-html/dashboard.html
+     8358132 notebook-html/dashboard-cuadro.html
+    25869703 total
+
+Resultado: SUPERADO

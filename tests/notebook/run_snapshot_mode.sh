@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run notebooks/03-entrega.ipynb in SNAPSHOT mode inside a clean Linux container (spec 018 S8, spec 020 T027).
+# Run notebooks/dashboard.ipynb in SNAPSHOT mode inside a clean Linux container (spec 018 S8, spec 020 T027).
 #
 #   bash tests/notebook/run_snapshot_mode.sh [snapshot-dir]
 #
@@ -61,7 +61,7 @@ docker run --rm -i "${NET[@]}" \
     -e DASHBOARD_REPO_PATH=/repo \
     -e DASHBOARD_SKIP_INSTALL=1 \
     -e CHECK_REQUIRE_NODE=1 \
-    -e CHECK_NOTEBOOK=/repo/notebooks/03-entrega.ipynb \
+    -e CHECK_NOTEBOOK=/repo/notebooks/dashboard.ipynb \
     -e CHECK_FORBIDDEN_WORDS="${CHECK_FORBIDDEN_WORDS:-}" \
     -e HOME=/tmp \
     -w /tmp \

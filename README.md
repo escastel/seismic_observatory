@@ -298,22 +298,27 @@ docker compose --profile notebook up --build -d jupyter
 ```
 
 Se publica solo en `127.0.0.1`, nunca en la red, y la imagen se niega a arrancar si el token está
-vacío. El cuaderno de entrega (`notebooks/03-entrega.ipynb`, spec 020) lee los terremotos de la base
+vacío. El cuaderno del cuadro de mando (`notebooks/dashboard.ipynb`, spec 020) lee los terremotos de la base
 con el rol de solo lectura, los revisa, los limpia y construye un cuadro de mando de divulgación con
-filtros. Tiene dos modos: **contra la base** (lo que se entrega) y **con la instantánea pública**
-(sin base ni credenciales, para Colab). Su exportación deja en `data/exports/` (sin versionar) el
-cuaderno con salidas, su HTML y el cuadro de mando autónomo:
+filtros. Tiene dos modos: **contra la base** (el modo principal) y **con la instantánea pública**
+(sin base ni credenciales, para Colab). El cuaderno está versionado **ejecutado contra la base en uso**,
+y sus HTML en [`notebook-html/`](notebook-html/): [`dashboard.html`](notebook-html/dashboard.html) (el
+cuaderno completo) y [`dashboard-cuadro.html`](notebook-html/dashboard-cuadro.html) (el cuadro de mando a
+pantalla completa, con filtros); se descargan y se abren en el navegador sin conexión. Para renovarlos, se
+exporta a `data/exports/` (sin versionar) y se publica la última copia:
 
 ```bash
 bash deploy/export-delivery.sh --remote    # o sin --remote, para la base local
+py deploy/publish_delivery.py              # python3 en Linux; ver notebooks/README.md
 ```
 
 Insignia de Colab (la etiqueta `dashboard-colab-3` la crea la autora al publicar; hasta entonces el
 enlace no abre el cuaderno):
 
-[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/escastel/seismic_observatory/blob/dashboard-colab-3/notebooks/03-entrega.ipynb)
+[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/escastel/seismic_observatory/blob/dashboard-colab-3/notebooks/dashboard.ipynb)
 
-Qué contiene, cómo se ejecuta y el comprobador: [notebooks/README.md](notebooks/README.md).
+Qué contiene, cómo se ejecuta y el comprobador: [notebooks/README.md](notebooks/README.md). La instantánea pública y el panel
+de Streamlit: [docs/snapshot.md](docs/snapshot.md).
 
 Kafka y PostgreSQL no se publican nunca por el túnel de ngrok.
 

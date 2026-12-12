@@ -6,10 +6,11 @@ Usage (from the repository root, inside the `jupyter` service):
 
 The script is self-contained (nbformat, nbclient, nbconvert, stdlib) and runs with the notebook's
 folder as cwd. Hidden option: the notebook path is argv[1] or env CHECK_NOTEBOOK (default
-03-entrega.ipynb). It executes the notebook IN MEMORY (never written back, 600 s per cell) with
+dashboard.ipynb). It executes the notebook IN MEMORY (never written back, 600 s per cell) with
 DELIVERY_EXPORT_DIR pointing to a temporary folder, so the standalone dashboard HTML is produced too.
 
-Points: 1 no outputs in the versioned file; 2 execution without errors; 3 tags in order; 4 no secrets,
+Points: 1 the versioned file has no outputs or, if it is the published executed copy (constitution 2.5.0),
+its saved outputs leak nothing; 2 execution without errors; 3 tags in order; 4 no secrets,
 literal IPv4 (the plotly.js bundle is skipped) or CHECK_FORBIDDEN_WORDS in outputs, nbconvert HTML and
 standalone HTML; 5 no external <script src>/<link href>; 6 valid payload and 5-7 charts; 7 rows =
 delivery-count and pandas = delivery-default-summary; 8 JS/pandas equivalence in 8 filter combinations
@@ -289,13 +290,19 @@ def stream_text(cell):
 
 def main():
     path = (sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] != "-" else None) \
-        or os.environ.get("CHECK_NOTEBOOK") or "03-entrega.ipynb"
+        or os.environ.get("CHECK_NOTEBOOK") or "dashboard.ipynb"
     nb = nbformat.read(path, as_version=4)
 
-    # 1. the versioned file carries no outputs
-    dirty = [i for i, c in enumerate(nb.cells) if c.cell_type == "code" and (c.get("outputs") or c.get("execution_count"))]
-    if dirty:
-        fail(f"punto 1: el fichero versionado tiene salidas o execution_count en las celdas {dirty}")
+    # 1. the versioned file: without outputs, or the published executed copy (constitution 2.5.0), whose
+    #    saved outputs must pass the same leak checks as a fresh run; they are cleared before executing
+    saved = [c for c in nb.cells if c.cell_type == "code" and (c.get("outputs") or c.get("execution_count"))]
+    if saved:
+        leaks("\n".join(json.dumps(o, default=str) for c in saved for o in c.get("outputs", [])), "salidas guardadas")
+        print(f"  Punto 1: copia ejecutada publicada ({len(saved)} celdas con salidas guardadas), revisadas sin secretos")
+        for cell in nb.cells:
+            if cell.cell_type == "code":
+                cell.outputs = []
+                cell.execution_count = None
 
     # 3. tags in order
     tags = [t for c in nb.cells for t in c.metadata.get("tags", [])]
@@ -342,7 +349,7 @@ def main():
     body, _ = HTMLExporter(mathjax_url="", require_js_url="").from_notebook_node(nb)
     leaks(body, "HTML exportado")
     external_resources(body, "HTML exportado")
-    standalone = sorted(Path(export_dir).glob("03-entrega-cuadro-*.html"))
+    standalone = sorted(Path(export_dir).glob("dashboard-cuadro-*.html"))
     if executed and not standalone:
         fail("el cuaderno no escribió el cuadro de mando autónomo en DELIVERY_EXPORT_DIR")
     for f in standalone:

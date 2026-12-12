@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run notebooks/03-entrega.ipynb and leave the delivery copy in data/exports/ (spec 020, research R9).
+# Run notebooks/dashboard.ipynb and leave the delivery copy in data/exports/ (spec 020, research R9).
 #
 #   bash deploy/export-delivery.sh [--remote | --local-oneoff]
 #
