@@ -1,0 +1,41 @@
+{
+  "steps": [
+    {
+      "step": "periodo = 2025",
+      "ms": 1835,
+      "title": "Terremotos de magnitud ≥ 4,0 · 2025",
+      "exceptions": 0
+    },
+    {
+      "step": "país o mar = En el mar",
+      "ms": 1422,
+      "title": "Terremotos de magnitud ≥ 4,0 · 2025 en el mar",
+      "exceptions": 0
+    },
+    {
+      "step": "magnitud desde 6,0 (teclado)",
+      "ms": 487,
+      "title": "Terremotos de magnitud ≥ 6,0 · 2025 en el mar",
+      "exceptions": 0
+    },
+    {
+      "step": "Quitar filtros",
+      "ms": 498,
+      "title": "Terremotos de magnitud ≥ 4,0 · noviembre de 2026",
+      "exceptions": 0
+    }
+  ],
+  "initialTitle": "Terremotos de magnitud ≥ 4,0 · noviembre de 2026",
+  "qualityTitle": "Calidad del dato · 2025",
+  "notApplicable": 2,
+  "backTitle": "Terremotos de magnitud ≥ 6,0 · 2025 en el mar",
+  "sliderAfterPages": [
+    "6,0",
+    "9,0"
+  ],
+  "sliderAfterClear": [
+    "4,0",
+    "9,0"
+  ],
+  "maxStepMs": 1835
+}

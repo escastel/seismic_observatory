@@ -1,0 +1,40 @@
+/* Compact, large-font look of the panel (spec 021, R7). */
+header[data-testid="stHeader"] { display: none; }
+.block-container { padding: 0.3rem 1.6rem 0.2rem 1.6rem; max-width: 100%; }
+html, body, [data-testid="stAppViewContainer"], .stMarkdown p, label, .stCaption { font-size: 1rem; color: #3a3f47; }
+[data-testid="stVerticalBlock"] { gap: 0.35rem; }
+
+.obs-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; }
+.obs-title { font-size: 2.4rem; font-weight: 700; line-height: 1.15; margin: 0; padding: 0; color: #3a3f47; }
+.obs-legend { font-size: 1rem; color: #6b7280; }
+.obs-decl { font-size: 1rem; color: #6b7280; }
+.obs-lines { padding-bottom: 0.5rem; }
+.obs-goal { font-size: 1rem; color: #6b7280; font-style: italic; }
+.obs-empty { font-size: 1.1rem; color: #6b7280; text-align: center; padding: 2.5rem 0; }
+
+.obs-kpi-label { font-size: 1.1rem; font-weight: 600; color: #3a3f47; }
+.obs-kpi-value { font-size: 3rem; font-weight: 700; line-height: 1.1; }
+.obs-kpi-change { font-size: 1rem; color: #6b7280; }
+.obs-spark-tag { font-size: 0.85rem; color: #6b7280; text-align: right; margin-top: -0.4rem; }
+[class*="st-key-kpi-"] { padding: 0.3rem 0.6rem; border: 0; box-shadow: none; }
+
+h2, h3, .obs-chart-title { font-size: 1.3rem; font-weight: 600; }
+.obs-chart-title { padding-bottom: 0.3rem; }
+section[data-testid="stSidebar"] { min-width: 17rem; }
+[data-testid="stSidebarNav"]::before { content: "Observatorio Sísmico"; display: block; font-size: 1.5rem; font-weight: 700;
+  color: #3a3f47; padding: 0.4rem 1rem 0.8rem 1rem; line-height: 1.2; }
+[data-testid="stSidebarNav"] { padding-top: 0.5rem; }
+[data-testid="stSidebarUserContent"] { padding-top: 0.5rem; }
+
+/* up to 1280 px: rows of columns wrap in two (KPI 2 x 2) */
+@media (max-width: 1280px) {
+  [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+  [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { min-width: calc(50% - 1rem); flex: 1 1 calc(50% - 1rem); }
+  .obs-title { font-size: 2.2rem; }
+}
+/* up to 640 px: one column; Streamlit folds the sidebar by itself */
+@media (max-width: 640px) {
+  [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { min-width: 100%; flex: 1 1 100%; }
+  html, body, [data-testid="stAppViewContainer"], .stMarkdown p, label { font-size: 14px; }
+  .block-container { padding: 0.5rem 0.8rem; }
+}

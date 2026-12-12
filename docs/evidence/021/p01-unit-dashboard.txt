@@ -1,0 +1,18 @@
+time="2026-12-12T03:43:32+01:00" level=warning msg="Found orphan containers ([seismic_observatory-db-tunnel-1]) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+........................................................................ [ 11%]
+........................................................................ [ 22%]
+...........................ss........................................... [ 34%]
+........................................................................ [ 45%]
+........................................................................ [ 57%]
+........................................................................ [ 68%]
+.............................................................s..s....... [ 80%]
+........................................................................ [ 91%]
+...ssssssss..........................................                    [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/dashboard/test_app.py:26: se ejecuta con tests/dashboard/run_app_tests.sh (imagen propia)
+SKIPPED [1] tests/unit/test_delivery_page.py:134: could not import 'sqlalchemy': No module named 'sqlalchemy'
+SKIPPED [1] tests/unit/test_delivery_page.py:149: could not import 'sqlalchemy': No module named 'sqlalchemy'
+SKIPPED [1] tests/dashboard/test_aggregate.py:101: sin node: la equivalencia con el JavaScript se prueba en la imagen del panel (run_app_tests.sh)
+SKIPPED [1] tests/dashboard/test_aggregate.py:208: PANEL_REAL_SNAPSHOT no esta definida: no hay instantanea real montada
+SKIPPED [8] tests/dashboard/test_panel_queries.py:338: PANEL_REAL_SNAPSHOT no apunta a una instantánea existente
+617 passed, 13 skipped in 76.13s (0:01:16)
