@@ -106,7 +106,7 @@ S1, H1 y la parte de `support.py` de S7 (T005) no comparten ficheros y van a la 
 - [X] T023 [A0] Escribir la guía local `docs/evidence/021/author-steps.md` (ignorada; comprobar con `git check-ignore`): requisitos, cuenta de Streamlit Community Cloud con GitHub, repositorio y rama, fichero principal `streamlit_app/app.py`, Python 3.12, sin secretos, comprobación de las 3 páginas, qué anotar en P16
 - [X] T024 [A0] Comprobar P13 (instantánea de > 7 días copiada con `reference_time` antiguo en el scratchpad, y URL inexistente) y P14 (paleta, textos, sin `event_id`); evidencia en `docs/evidence/021/p13-errors.md` y `p14-palette.md`
 - [X] T025 [A0] Escribir `docs/evidence/021/p16-rubric.md`: tabla de los 7 criterios (nivel que alcanza el panel, por qué, evidencia enlazada; el 1 «no aplica: sin conexión a la base por la constitución 2.3.0»)
-- [ ] T026 [AUT] Desplegar el panel en Streamlit Community Cloud con la guía y pasar la URL; la sesión principal la anota en P16
+- [X] T026 [AUT] Desplegar el panel en Streamlit Community Cloud con la guía y pasar la URL; la sesión principal la anota en P16
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 

@@ -15,5 +15,11 @@ cada criterio y con qué evidencia, sin dar por hecho que cuente para la nota.
 | 6. Interactividad | 1 | Excelente | Filtros útiles para la audiencia en el lateral (periodo, rango de magnitud, país o «En el mar (sin país)») que actualizan toda la página en < 2 s y se conservan entre páginas; tooltips del mapa con lugar, fecha y hora UTC, magnitud y profundidad; el título y la declaración mantienen el contexto; «Quitar filtros». | [p06-p07-filters.md](p06-p07-filters.md) |
 | 7. Documentación, conclusiones y reproducibilidad | 1 | Bueno (como complemento) | Se ejecuta sin errores (54 pruebas del panel, suite general sin fallos); cada página explica lo que muestra y sus decisiones (declaración, aviso de periodo incompleto y de que no es predicción, «Tubería» explica el recorrido); reproducible con la instantánea pública. Las 3 conclusiones escritas están en el cuaderno, no en el panel. | [p01-tests.md](p01-tests.md), [p12-pipeline.md](p12-pipeline.md) |
 
-**Despliegue** (FR-041): guía local `docs/evidence/021/author-steps.md` (no versionada). URL pública: *pendiente de la autora*
-(T026).
+**Despliegue** (FR-041): guía local `docs/evidence/021/author-steps.md` (no versionada). La autora lo desplegó desde
+`main` en **https://seismicobservatory-dashboard.streamlit.app** (T026).
+
+**Comprobación del despliegue** (2026-12-12, Chrome con playwright-core, 1920×950): «Fenómeno», «Calidad del dato» y
+«Tubería» abren con 0 excepciones y el pie «Datos: instantánea del 2026-12-11 23:20 UTC»; el lateral de filtros se pliega
+y se vuelve a abrir con el botón «»» (corrección del PR #31).
+
+**Resultado**: superado.
