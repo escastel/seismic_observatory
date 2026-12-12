@@ -1,5 +1,9 @@
 /* Compact, large-font look of the panel (spec 021, R7). */
-header[data-testid="stHeader"] { display: none; }
+/* The header stays (it holds the button that reopens a folded sidebar) but is transparent and lets clicks through. */
+header[data-testid="stHeader"] { background: transparent; pointer-events: none; }
+[data-testid="stExpandSidebarButton"] { pointer-events: auto; }
+[data-testid="stToolbarActions"], [data-testid="stMainMenu"], [data-testid="stAppDeployButton"],
+[data-testid="stDecoration"] { display: none; }
 .block-container { padding: 0.3rem 1.6rem 0.2rem 1.6rem; max-width: 100%; }
 html, body, [data-testid="stAppViewContainer"], .stMarkdown p, label, .stCaption { font-size: 1rem; color: #3a3f47; }
 [data-testid="stVerticalBlock"] { gap: 0.35rem; }
