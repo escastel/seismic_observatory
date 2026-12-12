@@ -26,8 +26,8 @@ Cuaderno `notebooks/03-entrega.ipynb` y su cuadro de mando autónomo. Evidencia 
 | Página web responsiva | 1366, 768 y 390 px sin desbordar (n12-filters.txt) |
 | Datos actualizados y comparación con el año anterior | Último mes completo por defecto; todo se compara con el mismo periodo del año anterior |
 
-## Pendiente de la autora
+## Pruebas de la autora
 
-- **N13**: copia de entrega contra la base en uso (`author-steps.md`, local). En la base local 2024 está solo en parte,
-  así que las variaciones frente a 2024 de las capturas no son representativas; en la base en uso 2024 está completo.
-- **N15**: prueba en Colab una vez creada la etiqueta `dashboard-colab-3`.
+- **N13**: copia de entrega contra la base en uso, superada (51 950 filas = SQL, KPI = SQL), publicada como
+  `notebooks/dashboard.ipynb` y `notebook-html/`. Falta repetir la comprobación de palabras prohibidas con los valores reales.
+- **N15**: Colab desde la etiqueta `dashboard-colab-3`, superada (unos 2 minutos, sin errores, todos los filtros).

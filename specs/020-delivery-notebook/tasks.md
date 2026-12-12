@@ -88,7 +88,7 @@ S1, S2, H1 y H3 no comparten ficheros y pueden ir a la vez. H2 empieza cuando A0
 - [X] T021 [P] [US6] [S3] Escribir `deploy/export-delivery.sh [--remote]` según el contrato (R9): ejecución en el contenedor `jupyter`, comprobaciones 2, 4 y 5, salida por `tar` en la salida estándar, escritura en `data/exports/` solo si pasan, códigos 0/1/2/3, nunca imprime variables; funciona en Git Bash y Linux
 - [X] T022 [US6] [A0] Ejecutar el comprobador contra la base local en un contenedor de un solo uso y `deploy/export-delivery.sh` en modo local; guardar `n03-no-outputs.txt`, `n07-local-mode.txt` y `n10-export-local.txt`, con la duración de la ejecución completa (objetivo < 3 min) y el tamaño del HTML autónomo (objetivo < 12 MB)
 - [X] T023 [US6] [A0] Escribir la guía local no versionada `docs/evidence/020/author-steps.md`: pasos exactos para la autora (comprobar túnel sano, `bash deploy/export-delivery.sh --remote`, comprobador con `CHECK_FORBIDDEN_WORDS`, qué ficheros entregar, qué anotar en `n13-author-export.md`)
-- [ ] T024 [US6] [AUT] La autora ejecuta la guía contra la base en uso y anota `docs/evidence/020/n13-author-export.md` (N13)
+- [X] T024 [US6] [AUT] La autora ejecuta la guía contra la base en uso y anota `docs/evidence/020/n13-author-export.md` (N13)
 
 ## Phase 7: User Story 4 · Filtrar sin perder el contexto (P2)
 
@@ -107,8 +107,8 @@ S1, S2, H1 y H3 no comparten ficheros y pueden ir a la vez. H2 empieza cuando A0
 
 - [X] T027 [US5] [S3] Adaptar `tests/notebook/run_snapshot_mode.sh` a `notebooks/03-entrega.ipynb` y `check_delivery.py`; la imagen añade `nodejs` de Debian y `SQLAlchemy==2.1.10`; sigue sin red ni variables de la base
 - [X] T028 [US5] [A0] Ejecutar `bash tests/notebook/run_snapshot_mode.sh` con la instantánea v2 local y guardar `n04-snapshot-mode.txt` y `n06-chart-rules.txt`
-- [ ] T029 [US5] [A0] **Pedir permiso** a la autora para crear y subir la etiqueta `dashboard-colab-3` (sobre el commit final de la rama o de `main` tras el merge, según elija); solo con permiso, crearla y subirla
-- [ ] T030 [US5] [AUT] La autora abre el enlace de Colab de la etiqueta en una sesión nueva, ejecuta todo y anota `docs/evidence/020/n15-colab.md`
+- [X] T029 [US5] [A0] **Pedir permiso** a la autora para crear y subir la etiqueta `dashboard-colab-3` (sobre el commit final de la rama o de `main` tras el merge, según elija); solo con permiso, crearla y subirla
+- [X] T030 [US5] [AUT] La autora abre el enlace de Colab de la etiqueta en una sesión nueva, ejecuta todo y anota `docs/evidence/020/n15-colab.md`
 
 ## Phase 9: User Story 7 · Un solo cuaderno (P3)
 
