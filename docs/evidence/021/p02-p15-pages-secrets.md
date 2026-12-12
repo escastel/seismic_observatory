@@ -24,4 +24,7 @@ de GitHub (`ghp_鈥), claves de AWS, claves privadas y direcciones de correo 鈫
 **Pendiente de la autora**: `CHECK_FORBIDDEN_WORDS` con los nombres reales de cuenta y m谩quina, que no se escriben en
 ficheros ni los conoce la sesi贸n (como en la 020, N13).
 
-**Resultado**: superado (con la comprobaci贸n de palabras prohibidas pendiente de la autora).
+**Palabras prohibidas** (2026-12-12): la autora lanz贸 la comprobaci贸n con sus valores reales sobre los ficheros de la
+021 (`git diff --name-only a03eef8 c7056dc`, sin PNG): 芦OK: ninguna coincidencia禄.
+
+**Resultado**: superado.
