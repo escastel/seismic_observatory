@@ -317,8 +317,9 @@ enlace no abre el cuaderno):
 
 [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/escastel/seismic_observatory/blob/dashboard-colab-3/notebooks/dashboard.ipynb)
 
-Qué contiene, cómo se ejecuta y el comprobador: [notebooks/README.md](notebooks/README.md). La instantánea pública y el panel
-de Streamlit: [docs/snapshot.md](docs/snapshot.md).
+Qué contiene, cómo se ejecuta y el comprobador: [notebooks/README.md](notebooks/README.md). El panel de Streamlit tiene tres páginas («Fenómeno», «Calidad del dato» y «Tubería») con los mismos filtros
+del cuaderno (periodo, magnitud de 4,0 a 9,0 y país o «En el mar (sin país)»). Es de solo lectura sobre la
+instantánea pública v2: ni credenciales ni conexión a la base. Ver [docs/snapshot.md](docs/snapshot.md).
 
 Kafka y PostgreSQL no se publican nunca por el túnel de ngrok.
 

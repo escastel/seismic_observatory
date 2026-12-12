@@ -45,7 +45,7 @@ Después lo publica la tarea diaria (abajo), en este orden: copia con fecha `das
 
 ## Panel de la instantánea en local
 
-El panel (`streamlit_app/app.py`) es de solo lectura: no pide credenciales ni usa variables de la base. Se ejecuta con Python 3.12 y las dependencias de `streamlit_app/requirements.txt` y `dashboard/requirements-colab.txt`.
+El panel (`streamlit_app/app.py`) es de solo lectura: no pide credenciales ni usa variables de la base. Tiene tres páginas: «Fenómeno» (la que se abre primero, con las mismas cifras que el cuaderno para los mismos filtros), «Calidad del dato» y «Tubería». Los filtros del lateral izquierdo son los del cuaderno: periodo (un mes completo desde enero de 2025 o un año), magnitud de 4,0 a 9,0 y país o «En el mar (sin país)». Lee solo la instantánea pública v2 y la verifica antes de usarla. Se ejecuta con Python 3.12 y las dependencias de `streamlit_app/requirements.txt` y `dashboard/requirements-colab.txt`.
 
 Para leer una instantánea local en lugar de la publicada, apunta `DASHBOARD_SNAPSHOT_BASE_URL` a la carpeta con `file://` y barras normales (la carpeta debe contener `dashboard-snapshot.tar.gz` y `dashboard-snapshot.manifest.json`):
 
