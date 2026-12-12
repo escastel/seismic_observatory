@@ -1,0 +1,10 @@
+# N3 · Cuaderno versionado sin salidas
+# Fichero: notebooks/03-entrega.ipynb
+
+Esperado: ninguna celda de código con salidas ni execution_count; etiquetas en el orden del contrato.
+Observado: 15 celdas (7 de código); con salidas: 0; con execution_count: 0.
+Etiquetas: intro, phase-0, setup, phase-1, extract, phase-2, profile, clean-notes, clean, aggregate-notes, aggregate, phase-3, dashboard, phase-4, conclusions
+Tamaño del fichero: 38468 bytes (tras la revisión de textos de T035; comprobado de nuevo con el checker).
+El checker (punto 1) lo comprueba de nuevo en cada ejecución: ver n07-local-mode.txt y n04-snapshot-mode.txt.
+
+Resultado: SUPERADO

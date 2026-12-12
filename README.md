@@ -298,8 +298,23 @@ docker compose --profile notebook up --build -d jupyter
 ```
 
 Se publica solo en `127.0.0.1`, nunca en la red, y la imagen se niega a arrancar si el token está
-vacío. El cuaderno de ejemplo (`notebooks/01-current-state.ipynb`) consulta el estado actual del
-esquema de datos reales, dibuja un gráfico y comprueba que la base rechaza cualquier escritura.
+vacío. El cuaderno de entrega (`notebooks/03-entrega.ipynb`, spec 020) lee los terremotos de la base
+con el rol de solo lectura, los revisa, los limpia y construye un cuadro de mando de divulgación con
+filtros. Tiene dos modos: **contra la base** (lo que se entrega) y **con la instantánea pública**
+(sin base ni credenciales, para Colab). Su exportación deja en `data/exports/` (sin versionar) el
+cuaderno con salidas, su HTML y el cuadro de mando autónomo:
+
+```bash
+bash deploy/export-delivery.sh --remote    # o sin --remote, para la base local
+```
+
+Insignia de Colab (la etiqueta `dashboard-colab-3` la crea la autora al publicar; hasta entonces el
+enlace no abre el cuaderno):
+
+[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/escastel/seismic_observatory/blob/dashboard-colab-3/notebooks/03-entrega.ipynb)
+
+Qué contiene, cómo se ejecuta y el comprobador: [notebooks/README.md](notebooks/README.md).
+
 Kafka y PostgreSQL no se publican nunca por el túnel de ngrok.
 
 ## 5. Túnel para el panel publicado

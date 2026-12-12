@@ -1,6 +1,7 @@
 """Visual template and figure helpers shared by the notebook and the panel (spec 018, T016).
 
-Moved unchanged from the template cell of notebooks/02-dashboard.ipynb (spec 017). They only give
+Moved unchanged from the template cell of the former notebook 02-dashboard (spec 017, retired in
+spec 020). They only give
 shape to numbers that come from the named queries: no figure is calculated here.
 """
 

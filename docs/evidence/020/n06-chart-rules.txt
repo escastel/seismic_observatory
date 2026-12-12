@@ -1,0 +1,108 @@
+# N6 · Reglas de visualización (FR-021, FR-023, SC-006)
+
+Esperado: 5–7 visualizaciones; ningún gráfico de sectores ni 3D; barras desde 0.
+
+Observado:
+- Checker (n07 y n04, punto 6): 5 gráficos con datos (mapa, línea diaria, países, histograma de magnitud, bandas de
+  profundidad) además de las 4 sparklines de los KPI.
+- Página renderizada (data/exports/03-entrega-cuadro-20261212-0059.html, Chrome sin interfaz, script rules.js): 9 figuras
+  Plotly (4 sparklines + 5 gráficos). Tipos: scatter, scattergl (mapa) y bar. pie=false y scene (3D)=false en todas.
+  Eje de valores de las 3 figuras de barras: mínimo 0.
+
+Salida del navegador (i = orden en la página; valueAxisMin = inicio del eje de valores de las barras):
+[
+ {
+  "i": 0,
+  "types": [
+   "scatter"
+  ],
+  "bars": 0,
+  "valueAxisMin": null,
+  "has3d": false,
+  "pie": false
+ },
+ {
+  "i": 1,
+  "types": [
+   "scatter"
+  ],
+  "bars": 0,
+  "valueAxisMin": null,
+  "has3d": false,
+  "pie": false
+ },
+ {
+  "i": 2,
+  "types": [
+   "scatter"
+  ],
+  "bars": 0,
+  "valueAxisMin": null,
+  "has3d": false,
+  "pie": false
+ },
+ {
+  "i": 3,
+  "types": [
+   "scatter"
+  ],
+  "bars": 0,
+  "valueAxisMin": null,
+  "has3d": false,
+  "pie": false
+ },
+ {
+  "i": 4,
+  "types": [
+   "scatter",
+   "scattergl"
+  ],
+  "bars": 0,
+  "valueAxisMin": null,
+  "has3d": false,
+  "pie": false
+ },
+ {
+  "i": 5,
+  "types": [
+   "scatter"
+  ],
+  "bars": 0,
+  "valueAxisMin": null,
+  "has3d": false,
+  "pie": false
+ },
+ {
+  "i": 6,
+  "types": [
+   "bar"
+  ],
+  "bars": 2,
+  "valueAxisMin": 0,
+  "has3d": false,
+  "pie": false
+ },
+ {
+  "i": 7,
+  "types": [
+   "bar",
+   "scatter"
+  ],
+  "bars": 1,
+  "valueAxisMin": 0,
+  "has3d": false,
+  "pie": false
+ },
+ {
+  "i": 8,
+  "types": [
+   "bar"
+  ],
+  "bars": 2,
+  "valueAxisMin": 0,
+  "has3d": false,
+  "pie": false
+ }
+]
+
+Resultado: SUPERADO

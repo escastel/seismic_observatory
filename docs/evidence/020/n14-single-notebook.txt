@@ -1,0 +1,29 @@
+# N14 · Un solo cuaderno (FR-001, SC-009)
+# Fecha: 2026-12-12T00:48:49Z
+
+Esperado: en notebooks/ solo 03-entrega.ipynb y README.md; fuera de specs/ y evidencias 016–019 solo quedan notas de «retirado en la spec 020».
+
+$ ls -A notebooks/
+03-entrega.ipynb
+README.md
+
+$ git grep -n "01-current-state\|02-dashboard\|check_dashboard" -- . ":!specs/01[6-9]*" ":!docs/evidence/01[6-9]*" ":!specs/020-delivery-notebook"
+dashboard/figures.py:3:Moved unchanged from the template cell of the former notebook 02-dashboard (spec 017, retired in
+db/queries/dashboard.sql:2:-- 02-dashboard (retirado en la spec 020), las pruebas tests/db/test_dashboard_queries.py, el banco
+docs/report.md:911:> Nota (spec 020): el cuaderno de ejemplo `01-current-state.ipynb` de esta sección se retiró en la spec 020; su comprobación de que el rol de lectura no puede escribir pasa al cuaderno de entrega.
+docs/report.md:915:> Nota (spec 020): el cuaderno `02-dashboard.ipynb` de esta sección y de la 018 se retiró en la spec 020, sustituido por `03-entrega.ipynb`. Su comprobador `check_dashboard.py` también se retiró. Las referencias se mantienen como histori
+docs/report.md:917:Un cuaderno nuevo, `notebooks/02-dashboard.ipynb` (retirado en la spec 020), con tres vistas estáticas sobre la base de la nube (modo remoto de la 016) y el rol de solo lectura. Todas las cifras salen de 19 consultas con nombre y denominado
+docs/report.md:967:Una comprobación automática sobre el cuaderno **ejecutado** (`tests/notebook/check_dashboard.py`, retirada en la spec 020) verifica los tipos de traza, los límites por vista, el color de alerta y la ausencia de secretos.
+docs/report.md:1034:- **Cuaderno** (`notebooks/02-dashboard.ipynb`, retirado en la spec 020): una celda de origen elige el modo. Con las variables de la base, el modo de la 017; sin ellas, el modo instantánea: clona una **etiqueta fija** del repositorio (`das
+docs/report.md:1056:El cuaderno `notebooks/03-entrega.ipynb` **sustituye a los dos cuadernos anteriores**, que se retiran: `01-current-state.ipynb` (spec 016) y `02-dashboard.ipynb` (specs 017 y 018), junto con su comprobador `check_dashboard.py`. Las specs y 
+notebooks/README.md:6:Sustituye a los cuadernos anteriores: `01-current-state.ipynb` (spec 016) y `02-dashboard.ipynb`
+streamlit_app/app.py:4:the former notebook 02-dashboard (spec 017, retired in spec 020). The panel shows only results: no code, no SQL, no paths, no free
+streamlit_app/views.py:5:numbers the engine returned (FR-006). The design is the one of the former notebook 02-dashboard (spec 017,
+
+(Ficheros nuevos sin versionar también revisados con grep: ninguna mención fuera de las anteriores.)
+
+Observado: todas las menciones restantes son notas históricas con «retirado/retired in spec 020» (comentarios en dashboard/figures.py,
+db/queries/dashboard.sql, streamlit_app/) o la sección de la spec 020 en docs/report.md y notebooks/README.md que explica la sustitución.
+Ningún enlace ni instrucción apunta a los cuadernos retirados. Badge de Colab del README: dashboard-colab-3 y 03-entrega.ipynb.
+
+Resultado: SUPERADO

@@ -1,0 +1,50 @@
+# N1 (parte SQL manual) · consultas de delivery.sql en la base LOCAL con SET ROLE observatory_reader y transacción de solo lectura
+# Fecha: 2026-12-11T23:47Z. Esperado: las 6 consultas se ejecutan; mismatches = 0; filas de delivery-events = delivery-count.events; sin país conservados.
+
+SET
+SET
+Timing is on.
+== delivery-events-json
+ count | sin_pais |            min             |   max   
+-------+----------+----------------------------+---------
+ 36730 |    27083 | 2024-03-01 00:44:00.786+00 | 87.0815
+(1 row)
+
+Time: 121.152 ms
+== delivery-events
+ count | sin_pais |            min             |   max   
+-------+----------+----------------------------+---------
+ 36730 |    27083 | 2024-03-01 00:44:00.786+00 | 87.0815
+(1 row)
+
+Time: 38.046 ms
+== delivery-coordinates-check
+ events | mismatches 
+--------+------------
+  36730 |          0
+(1 row)
+
+Time: 78.594 ms
+== delivery-count
+ events | in_scope | no_magnitude | no_country 
+--------+----------+--------------+------------
+  36730 |    34516 |            0 |      27083
+(1 row)
+
+Time: 15.268 ms
+== delivery-versions
+ versions | events 
+----------+--------
+        1 |  36177
+        2 |    414
+        3 |    139
+(3 rows)
+
+Time: 76.552 ms
+== delivery-default-summary
+      period_start      |       period_end       | events | strong | max_magnitude | sea_events |  sea_pct  | previous_events | previous_strong | previous_max_magnitude | previous_sea_events | previous_sea_pct 
+------------------------+------------------------+--------+--------+---------------+------------+-----------+-----------------+-----------------+------------------------+---------------------+------------------
+ 2026-11-01 00:00:00+00 | 2026-12-01 00:00:00+00 |    933 |     14 |           7.4 |        689 | 73.847803 |            1321 |               9 |                    6.8 |                1044 |        79.031037
+(1 row)
+
+Time: 31.558 ms

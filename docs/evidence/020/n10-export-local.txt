@@ -1,0 +1,32 @@
+# N10 · Copia local sin secretos (export-delivery.sh --local-oneoff + barrido independiente)
+# Fecha: 2026-12-12T00:46:59Z
+
+Ejecución y comprobaciones correctas en 4 s; cuadro autónomo de 7.4 MB.
+data/exports/03-entrega-20261212-0047.ipynb
+data/exports/03-entrega-20261212-0047.html
+data/exports/03-entrega-cuadro-20261212-0047.html
+exit=0 duración=7 s
+
+## Tamaños
+7871677 data/exports/03-entrega-20261212-0042.html
+7757994 data/exports/03-entrega-20261212-0042.ipynb
+7871864 data/exports/03-entrega-20261212-0047.html
+7758205 data/exports/03-entrega-20261212-0047.ipynb
+7430870 data/exports/03-entrega-cuadro-20261212-0042.html
+7431057 data/exports/03-entrega-cuadro-20261212-0047.html
+
+## Barrido independiente (recuento de coincidencias por fichero nuevo)
+03-entrega-20261212-0047.html: password=2 passwd=0 PGPASSWORD=0 DB_PASSWORD=0 DB_HOST==0 observatory_reader=1 observatory_app=0 @postgres=0 ngrok=0 azure=6 cloudapp=0 postgresql://[^"]*@=0 
+03-entrega-20261212-0047.ipynb: password=2 passwd=0 PGPASSWORD=0 DB_PASSWORD=0 DB_HOST==0 observatory_reader=1 observatory_app=0 @postgres=0 ngrok=0 azure=6 cloudapp=0 postgresql://[^"]*@=0 
+03-entrega-cuadro-20261212-0047.html: password=0 passwd=0 PGPASSWORD=0 DB_PASSWORD=0 DB_HOST==0 observatory_reader=0 observatory_app=0 @postgres=0 ngrok=0 azure=6 cloudapp=0 postgresql://[^"]*@=0 
+
+## Revisión de las coincidencias
+- `password` (2): el nombre de la variable `DB_READER_PASSWORD` en el código (`DB_VARS = (...)`) y en el texto que explica
+  que las credenciales llegan por variables de entorno. Ningún valor.
+- `observatory_reader` (1): nombre del rol de solo lectura, público en el esquema del repositorio; ni usuario de conexión
+  ni contraseña.
+- `azure` (6): nombre de color CSS dentro de plotly.js (`azure:[240,255,255]`), no la nube.
+- Host, IP, URL de conexión con credenciales, ngrok: 0. El exportador además aplica los puntos 2, 4 y 5 del checker
+  (secretos, IPv4 literales y recursos externos) antes de escribir nada.
+
+Resultado: SUPERADO (modo local). La copia de entrega contra la base en uso la genera la autora (N13).

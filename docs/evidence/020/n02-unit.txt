@@ -1,0 +1,16 @@
+# N2 · Pruebas de unidad y del panel (suite completa, una vez)
+# Fecha: 2026-12-12T00:51:27Z
+# Orden: docker compose -f compose.yaml -f compose.dev.yaml --profile test run --rm --no-deps -T tests pytest -q tests/unit tests/dashboard
+# Nota: una primera pasada falló en test_pack_columns_and_scope porque la prueba esperaba magnitud y profundidad
+# redondeadas a 1 decimal; pack() las conserva completas para que la agregación JS coincida con pandas. Se corrigió la prueba.
+# Los 2 saltos de test_delivery_page.py son las pruebas de make_engine: la imagen tests no trae SQLAlchemy (sí la jupyter y Colab).
+
+........................................................................ [ 84%]
+........................................................................ [ 96%]
+.....................                                                    [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/dashboard/test_app.py:22: se ejecuta con tests/dashboard/run_app_tests.sh (imagen propia)
+SKIPPED [1] tests/unit/test_delivery_page.py:134: could not import 'sqlalchemy': No module named 'sqlalchemy'
+SKIPPED [1] tests/unit/test_delivery_page.py:149: could not import 'sqlalchemy': No module named 'sqlalchemy'
+595 passed, 3 skipped in 55.60s
+exit=0

@@ -1,7 +1,7 @@
 """Read-only interactive panel over a public data snapshot (spec 018, T020).
 
 Three tabs (Fenómeno, Tubería, Fuente) with the same metrics and design as
-notebooks/02-dashboard.ipynb. The panel shows only results: no code, no SQL, no paths, no free
+the former notebook 02-dashboard (spec 017, retired in spec 020). The panel shows only results: no code, no SQL, no paths, no free
 text input. Every value passed to the engine comes from dashboard.params and is run with
 dashboard.queries.run (through Engine.run); the only SQL is db/queries/dashboard.sql.
 

@@ -1,0 +1,7 @@
+# N9 · Solo lectura y conexión liberada (FR-009, FR-010)
+Fecha: 2026-12-12T00:02Z. Misma ejecución que N8.
+Esperado: la escritura de prueba (DELETE ... WHERE false, conexión sin modo solo lectura) se rechaza con InsufficientPrivilege; engine.dispose() ejecutado.
+Observado:
+  Solo lectura: comprobación SUPERADA (la base rechazó la escritura por falta de privilegios, InsufficientPrivilege).
+Conexión liberada (engine.dispose()).
+Resultado: SUPERADO

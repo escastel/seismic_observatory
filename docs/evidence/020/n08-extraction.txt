@@ -1,0 +1,9 @@
+# N8 · Coordenadas del JSON y recuento (SC-002, SC-003)
+Fecha: 2026-12-12T00:02Z. Ejecución: cuaderno completo en contenedor jupyter de un solo uso contra la base LOCAL (-e DB_HOST=postgres), nbconvert --execute.
+Esperado: filas extraídas = recuento SQL (delivery-count); 0 diferencias entre coordenadas del JSON y columnas; sin país conservados.
+Observado:
+Extraídos 36.730 terremotos reales desde 2024 (modo local); el recuento en SQL da lo mismo.
+  Sin país (conservados gracias al LEFT JOIN): 27.083
+  Hora de referencia: 2026-12-11 23:52 UTC
+  Coordenadas del JSON frente a las columnas: 0 diferencias en 36.730 terremotos
+Resultado: SUPERADO

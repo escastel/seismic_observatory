@@ -1,0 +1,20 @@
+# N1 · pruebas de db/queries/delivery.sql contra la base de pruebas LOCAL (observatory_test, PGHOST=postgres)
+Fecha: 2026-12-12T00:42Z. Esperado: todas pasan.
+ Container seismic_observatory-postgres-1  Running
+============================= test session starts ==============================
+platform linux -- Python 3.11.10, pytest-8.3.4, pluggy-1.7.0 -- /usr/local/bin/python3.11
+rootdir: /repo
+plugins: platformdirs-4.14.9, anyio-4.16.0
+collecting ... collected 9 items
+
+tests/db/test_delivery_queries.py::test_delivery_events_columns_and_order PASSED [ 11%]
+tests/db/test_delivery_queries.py::test_delivery_events_json_columns_and_order PASSED [ 22%]
+tests/db/test_delivery_queries.py::test_event_without_country_stays_with_null_country_name PASSED [ 33%]
+tests/db/test_delivery_queries.py::test_synthetic_events_are_absent PASSED [ 44%]
+tests/db/test_delivery_queries.py::test_json_coordinates_equal_columns PASSED [ 55%]
+tests/db/test_delivery_queries.py::test_payload_coordinates_different_from_columns_count_one_mismatch PASSED [ 66%]
+tests/db/test_delivery_queries.py::test_delivery_count_matches_rows PASSED [ 77%]
+tests/db/test_delivery_queries.py::test_delivery_versions_counts_revised_event_as_two PASSED [ 88%]
+tests/db/test_delivery_queries.py::test_default_summary_without_previous_year_events_gives_null_previous_pct PASSED [100%]
+
+============================== 9 passed in 3.81s ===============================

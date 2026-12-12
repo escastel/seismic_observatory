@@ -70,6 +70,9 @@ skills-lock.json
 specs/*/spec.md
 .ipynb_checkpoints/
 
+# Local step-by-step guides for the author (runs against the database in use): not published.
+docs/evidence/*/author-steps.md
+
 # Tunnel configuration (may hold the ngrok authtoken)
 ngrok.yml
 ngrok.yaml
@@ -92,3 +95,6 @@ backups/
 
 # Teacher-provided material stays local (assignment statement, FAQ, guides, support package).
 resources/
+
+# Design mockups (local reference only, not published).
+docs/design/

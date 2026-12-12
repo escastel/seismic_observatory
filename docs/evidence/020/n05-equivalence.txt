@@ -1,0 +1,14 @@
+# N5 · Equivalencia JS / pandas / SQL (FR-027, FR-031, SC-005)
+# Dentro de N4: bash tests/notebook/run_snapshot_mode.sh data/snapshots/20261212-0020 (CHECK_REQUIRE_NODE=1)
+
+Esperado: las agregaciones del componente (delivery_aggregate.js, ejecutado con node vía tests/notebook/aggregate_cli.js)
+coinciden con aggregate() de pandas en al menos 7 combinaciones de filtros; recuento total y KPI por defecto = SQL.
+
+Observado (salida del checker, n04-snapshot-mode.txt):
+  Punto 7: 51917 filas = delivery-count; los 4 KPI de pandas = delivery-default-summary
+  Punto 8: 8 de 8 combinaciones iguales entre JS y pandas (recuentos exactos, decimales a 1e-9)
+
+En modo base local (n07-local-mode.txt) el punto 7 también pasa: 36730 filas = delivery-count y los 4 KPI = SQL. El punto 8
+no corre allí porque la imagen jupyter no trae node; se cubre en el modo instantánea, que usa el mismo código JS y pandas.
+
+Resultado: SUPERADO

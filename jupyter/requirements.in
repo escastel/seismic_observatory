@@ -8,3 +8,5 @@ pandas==3.1.1
 matplotlib==3.11.2
 # Indicators and bullet graphs for the dashboard (spec 017, research R1).
 plotly==7.1.0
+# Delivery notebook connection, required by the RA2 rubric (spec 020).
+SQLAlchemy==2.1.10

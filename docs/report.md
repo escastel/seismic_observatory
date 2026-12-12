@@ -908,9 +908,13 @@ Siguiendo el principio IX, se distingue lo medido de lo supuesto y no se inventa
 
 El programa para estudiantes concede un crédito limitado y con fecha de caducidad, así que **el coste cero es temporal**, no una propiedad de la arquitectura: al agotarse el crédito, la máquina pasa a costar la tarifa de catálogo o hay que apagarla. Esto es la misma advertencia que el apartado «Las cuotas gratuitas no son coste cero» hace para Netlify y ngrok. No se calcula ningún retorno de la inversión: la mejora que aporta esta feature es de seguridad y de independencia del portátil, y no se traduce en un ingreso ni en un ahorro medible que se pueda justificar.
 
+> Nota (spec 020): el cuaderno de ejemplo `01-current-state.ipynb` de esta sección se retiró en la spec 020; su comprobación de que el rol de lectura no puede escribir pasa al cuaderno de entrega.
+
 ## Cuadro de mando (spec 017)
 
-Un cuaderno nuevo, [notebooks/02-dashboard.ipynb](../notebooks/02-dashboard.ipynb), con tres vistas estáticas sobre la base de la nube (modo remoto de la 016) y el rol de solo lectura. Todas las cifras salen de 19 consultas con nombre y denominador en [db/queries/dashboard.sql](../db/queries/dashboard.sql), con el mismo formato que `quality.sql`. El cuaderno solo les da forma. Es la definición que heredará Metabase en la spec 018: lo que se transfiere es el SQL, no el Python, y las cifras de los dos front-ends coinciden por construcción. Especificación, plan y contratos: [specs/017-notebook-dashboard/](../specs/017-notebook-dashboard/). Evidencia: [evidence/017/](evidence/017/README.md).
+> Nota (spec 020): el cuaderno `02-dashboard.ipynb` de esta sección y de la 018 se retiró en la spec 020, sustituido por `03-entrega.ipynb`. Su comprobador `check_dashboard.py` también se retiró. Las referencias se mantienen como historia.
+
+Un cuaderno nuevo, `notebooks/02-dashboard.ipynb` (retirado en la spec 020), con tres vistas estáticas sobre la base de la nube (modo remoto de la 016) y el rol de solo lectura. Todas las cifras salen de 19 consultas con nombre y denominador en [db/queries/dashboard.sql](../db/queries/dashboard.sql), con el mismo formato que `quality.sql`. El cuaderno solo les da forma. Es la definición que heredará Metabase en la spec 018: lo que se transfiere es el SQL, no el Python, y las cifras de los dos front-ends coinciden por construcción. Especificación, plan y contratos: [specs/017-notebook-dashboard/](../specs/017-notebook-dashboard/). Evidencia: [evidence/017/](evidence/017/README.md).
 
 ### Tres familias, separadas por de quién es la culpa
 
@@ -960,7 +964,7 @@ Otras reglas de diseño aplicadas:
 - Color solo con significado: un único color de alerta para «no cumple» (y solo en la vista 2), «cumple» en un tono discreto y «Sin país asignado» siempre con su propio tono.
 - Sin fondos, marcos ni rejillas.
 
-Una comprobación automática sobre el cuaderno **ejecutado** (`tests/notebook/check_dashboard.py`) verifica los tipos de traza, los límites por vista, el color de alerta y la ausencia de secretos.
+Una comprobación automática sobre el cuaderno **ejecutado** (`tests/notebook/check_dashboard.py`, retirada en la spec 020) verifica los tipos de traza, los límites por vista, el color de alerta y la ausencia de secretos.
 
 ### Estático y exportable
 
@@ -1027,7 +1031,7 @@ Una revisión visual encontró un defecto de la regla: el tramo posterior a la �
 
 ### El cuaderno y el panel
 
-- **Cuaderno** ([notebooks/02-dashboard.ipynb](../notebooks/02-dashboard.ipynb)): una celda de origen elige el modo. Con las variables de la base, el modo de la 017; sin ellas, el modo instantánea: clona una **etiqueta fija** del repositorio (`dashboard-colab-1`, que no se mueve una vez publicada), instala dependencias fijadas, descarga y verifica la instantánea, y declara en cada vista de dónde salen los datos y su antigüedad. Las celdas de las vistas no cambian. Se versiona **sin salidas**: el de la 017 se había versionado con ellas (5 MB; ahora 34 KB). En un contenedor limpio, sin variables de base y **sin red**, se ejecuta de principio a fin con los KPI iguales a los de `expected.json` ([s8](evidence/018/s8-notebook-snapshot-mode.md)).
+- **Cuaderno** (`notebooks/02-dashboard.ipynb`, retirado en la spec 020): una celda de origen elige el modo. Con las variables de la base, el modo de la 017; sin ellas, el modo instantánea: clona una **etiqueta fija** del repositorio (`dashboard-colab-1`, que no se mueve una vez publicada), instala dependencias fijadas, descarga y verifica la instantánea, y declara en cada vista de dónde salen los datos y su antigüedad. Las celdas de las vistas no cambian. Se versiona **sin salidas**: el de la 017 se había versionado con ellas (5 MB; ahora 34 KB). En un contenedor limpio, sin variables de base y **sin red**, se ejecuta de principio a fin con los KPI iguales a los de `expected.json` ([s8](evidence/018/s8-notebook-snapshot-mode.md)).
 - **Panel** ([streamlit_app/](../streamlit_app/)): tres pestañas con el diseño del cuaderno; los filtros (ventana, magnitud mínima, país), el **clic en una barra** para desglosar, el control temporal y el aviso del principio VII («periodo incompleto; no es una predicción»). Sin entrada libre, sin celdas, sin SQL, sin rutas y sin trazas (los errores salen en español y genéricos). En local con la instantánea real: arranque en frío 3,1 s (7,6 s con el motor recién arrancado) y entre 0,7 y 1,0 s por interacción ([s13](evidence/018/s13-timings-local.md)). La reproducción automática queda desactivada hasta medirla en el alojamiento.
 - **Revisión visual**: capturas con Chrome sin interfaz de cada vista y de cada estado. Encontraron cinco defectos que las comprobaciones automáticas no ven: un valor tapado por una barra, un eje sin números, un título que desaparecía, una lista mal sangrada y un texto en inglés ([s10-s11](evidence/018/s10-s11-panel-local.md)).
 
@@ -1046,6 +1050,22 @@ Alojar el panel fuera choca con «el backend es local y no se lleva a ningún se
 | Revisión del repositorio público | 0 coincidencias de contraseñas, tokens y direcciones en la rama, en el historial y en la instantánea ([s15](evidence/018/s15-public-repo.md)) |
 
 **Pendiente de la autora** (no se cierra por inferencia): ejecutar el cuaderno en una sesión nueva de Colab (S9), desplegar el panel en Streamlit Community Cloud y comprobar el clic, el control temporal y los tiempos en el alojamiento (S12, S13, S19), y las acciones hacia el exterior: subir la rama, crear la etiqueta `dashboard-colab-1`, el release `snapshot-latest` y el spike del motor en el alojamiento (S17, S18, S20). El nombre de la cuenta de administración de la máquina remota no se escribe en ningún fichero y su búsqueda se pasa en la línea de órdenes.
+
+## Cuaderno de entrega (spec 020)
+
+El cuaderno `notebooks/03-entrega.ipynb` **sustituye a los dos cuadernos anteriores**, que se retiran: `01-current-state.ipynb` (spec 016) y `02-dashboard.ipynb` (specs 017 y 018), junto con su comprobador `check_dashboard.py`. Las specs y evidencias de esas fases quedan como historia, sin reescribirlas. Lo que pasa al cuaderno nuevo:
+
+- De la 016, la comprobación de que el rol de solo lectura no puede escribir.
+- De la 017 y la 018, las tres vistas se rehacen para divulgación. La vista «Tubería» no pasa (es operación, no divulgación; la recoge la spec C). Las métricas de la vista «Fuente» que sirven para el perfil de calidad (profundidad de 10 km, profundidad negativa, sin magnitud) pasan a la fase de calidad.
+- La etiqueta «Sin país asignado» se sustituye por «En el mar (sin país)», por el principio IV (enmienda 2.4.0).
+
+El cuaderno tiene cinco fases: objetivo y audiencia; extracción con la consulta con nombre de `db/queries/delivery.sql` (con LEFT JOIN a los países, para no perder en silencio los terremotos en el mar); calidad y limpieza, con cada recuento y su denominador; cuadro de mando con cuatro KPI, cada uno con su valor del año anterior, mapa, serie diaria, países, magnitud, profundidad y filtros; y conclusiones generadas con las mismas cifras que el cuadro de mando.
+
+**Decisión de diseño.** El cuadro de mando es un componente HTML autónomo con JavaScript, no widgets de Jupyter. Así los filtros siguen funcionando en el HTML exportado, sin núcleo de Python (R1 de la spec 020). A cambio, la agregación se repite en JavaScript y una prueba de equivalencia compara ambos resultados.
+
+**Dos modos.** Contra la base del observatorio (lo que se entrega, solo lectura) y con la instantánea pública (Colab, sin base ni credenciales), con la etiqueta `dashboard-colab-3`. La copia de entrega se exporta con `deploy/export-delivery.sh`, que escribe tres ficheros en `data/exports/` solo si pasa las comprobaciones de secretos. Su comprobador es `tests/notebook/check_delivery.py`.
+
+Especificación, plan y contratos: [specs/020-delivery-notebook/](../specs/020-delivery-notebook/). Cómo se ejecuta: [notebooks/README.md](../notebooks/README.md). La etiqueta `dashboard-colab-3` la crea la autora al publicar; hasta entonces el enlace de Colab no abre el cuaderno ejecutable.
 
 ## Análisis y conclusiones (spec 008)
 

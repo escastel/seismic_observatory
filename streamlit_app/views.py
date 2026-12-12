@@ -2,8 +2,8 @@
 
 Pure functions: they take DataFrames that come from the named queries and give plotly figures or
 Spanish text. No Streamlit, no database and no calculation of any figure: they only give shape to
-numbers the engine returned (FR-006). The design is the one of notebooks/02-dashboard.ipynb, split
-in one figure per block so that a later task can make each chart clickable.
+numbers the engine returned (FR-006). The design is the one of the former notebook 02-dashboard (spec 017,
+retired in spec 020), split in one figure per block so that a later task can make each chart clickable.
 """
 
 import textwrap

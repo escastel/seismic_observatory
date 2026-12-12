@@ -1,0 +1,40 @@
+# N12 · Filtros en el HTML autónomo (historia 4)
+# Fecha: 2026-12-12 · Base local · mismo fichero que N11, Chrome sin interfaz, 1920×1080
+
+Esperado: al cambiar periodo, magnitud, país y mar cambian todas las visualizaciones, el título y la declaración;
+«Quitar filtros» vuelve al estado por defecto (último mes completo, magnitud 4,0–9,0, todo el mundo).
+
+Pasos y observado (capturas regeneradas con el cuadro 03-entrega-cuadro-20261212-0059.html; tiempo = selección + 50 ms de espera):
+| Paso | Captura | Título | KPI principal | Tiempo |
+|---|---|---|---|---|
+| Periodo 2025 | n12-filters-period-2025.png | «… ≥ 4,0 · 2025» | 18.302 (1.122 en 2024) | 230 ms |
+| Magnitud desde 6,0 | n12-filters-mag-6-plus.png | «… ≥ 6,0 · 2025» | 145 (8 en 2024) | 138 ms |
+| En el mar (sin país) | n12-filters-area-sea.png | «… ≥ 6,0 · 2025» | 122; en el mar 100 % | 132 ms |
+| Chile | n12-filters-area-chile.png | «… ≥ 6,0 · 2025» | 3; referencia 0 → «ND» | 127 ms |
+| Quitar filtros | n12-filters-reset.png | «… ≥ 4,0 · noviembre de 2026» | 933 | — |
+
+Tras «Quitar filtros» los selectores valen ['2026-11', '4', '9', 'all'] y la captura es idéntica byte a byte a
+n11-one-screen.png. Último redibujado medido por el componente (window.__dlvLastRenderMs): 63,1 ms. Errores de JS: ninguno;
+peticiones externas: ninguna. Las 25 opciones de periodo van de 2025-01 a 2026-ytd; 108 opciones de zona (todo, mar y 106 países).
+
+Nota sobre los datos locales: 2024 solo está cargado en parte en la base local (1.122 eventos), por eso las variaciones
+frente a 2024 son enormes (+1.531 %); en la instantánea y en la base en uso 2024 está completo.
+
+Informe completo del navegador: n12-browser-report.json.
+
+## Pantallas más pequeñas (petición del profesor: «página web responsiva»)
+
+Mismo fichero a 1366×768, 768×1024 y 390×844. Primera prueba: a 390 px la página desbordaba (scrollWidth 613) y los gráficos
+quedaban de 7–42 px, porque la consulta de contenedor no puede cambiar la rejilla del propio contenedor. Corregido: la rejilla
+pasa a un envoltorio interior (`.dlv-shell`) y se añade un punto de corte a 640 px.
+
+| Ventana | scrollWidth | Anchos de las figuras (px) | Captura |
+|---|---|---|---|
+| 1366×768 | 1366 | 228 ×4, 580, 386, 327, 327, 284 | — (necesita desplazarse: 1037 px de alto) |
+| 768×1024 | 768 | 348 ×4, 720, 720, 346 ×3 | n12-responsive-768.png |
+| 390×844 | 390 | 167 ×4, 350 ×5 | n12-responsive-390.png |
+
+En móvil los filtros pasan arriba, los KPI a 2×2 y los gráficos a una columna, sin desbordar. La vista de una sola pantalla
+se exige a 1920×1080 (N11); en ventanas menores se desplaza en vertical.
+
+Resultado: SUPERADO
