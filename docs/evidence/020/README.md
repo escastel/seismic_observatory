@@ -21,9 +21,9 @@ pruebas de la 019), 34 516 con M ≥ 4 y 27 083 sin país. La base en uso tiene 
 | N10 | Sin secretos en la copia | superado | `n10-export-local.txt` |
 | N11 | Una pantalla 1920×1080 | superado | `n11-one-screen.png`, `n11-one-screen.txt` |
 | N12 | Filtros en el HTML autónomo | superado | `n12-filters-*.png`, `n12-responsive-*.png`, `n12-filters.txt`, `n12-browser-report.json` |
-| N13 | Copia de entrega contra la base en uso | de la autora | `n13-author-export.md` |
+| N13 | Copia de entrega contra la base en uso | superado (palabras prohibidas pendientes de la autora) | `n13-author-export.md` |
 | N14 | Un solo cuaderno | superado | `n14-single-notebook.txt` |
-| N15 | Colab | de la autora | `n15-colab.md` |
+| N15 | Colab | superado | `n15-colab.md` |
 | N16 | Cumplimiento de la rúbrica | hecho | `n16-rubric.md` |
 | N17 | Copia ejecutada publicada en el repositorio (enmienda 2.5.0) | superado | `n17-published-copy.txt` |
 
