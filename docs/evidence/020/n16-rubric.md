@@ -29,5 +29,5 @@ Cuaderno `notebooks/03-entrega.ipynb` y su cuadro de mando autónomo. Evidencia 
 ## Pruebas de la autora
 
 - **N13**: copia de entrega contra la base en uso, superada (51 950 filas = SQL, KPI = SQL), publicada como
-  `notebooks/dashboard.ipynb` y `notebook-html/`. Falta repetir la comprobación de palabras prohibidas con los valores reales.
+  `notebooks/dashboard.ipynb` y `notebook-html/`. Comprobación de palabras prohibidas con los valores reales: superada.
 - **N15**: Colab desde la etiqueta `dashboard-colab-3`, superada (unos 2 minutos, sin errores, todos los filtros).

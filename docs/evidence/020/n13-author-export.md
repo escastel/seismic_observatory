@@ -49,7 +49,7 @@ host, URL de conexión, contraseña, clave, ngrok ni dominio de Azure en los tre
 1 118 terremotos frente a 1 321 en noviembre de 2025 (−15,4 %); 14 fuertes (M ≥ 6) frente a 9; magnitud máxima 7,4.
 En 2025, el 78,4 % de los terremotos de M ≥ 4 ocurrió en el mar (sin país).
 
-## Limitación: palabras prohibidas
+## Palabras prohibidas
 
 `CHECK_FORBIDDEN_WORDS` se pasó con los marcadores de la guía tal cual (`<cuenta>,<máquina>,<ip>`), no con los valores
 reales, y el `grep` manual buscó esos mismos marcadores. Por eso **no** se comprobó todavía que no aparezcan el nombre de la
@@ -60,4 +60,8 @@ cualquier IPv4 literal y los dominios de Azure. Para cerrarlo, sin volver a expo
 CHECK_FORBIDDEN_WORDS='nombre-real-de-la-cuenta,nombre-real-de-la-máquina,ip-real' py deploy/publish_delivery.py --check-only
 ```
 
-Resultado: **SUPERADO**, salvo la comprobación de palabras prohibidas, que queda pendiente de la autora.
+**Repetición (2026-12-12)**: la autora volvió a ejecutar `publish_delivery.py --check-only` con los valores reales de la
+cuenta, la máquina y la IP en `CHECK_FORBIDDEN_WORDS` (no se anotan aquí) sobre la copia publicada `20261212-0128`.
+Resultado: `OK: comprobaciones superadas`. Ninguno de los tres ficheros publicados los contiene.
+
+Resultado: **SUPERADO**.
