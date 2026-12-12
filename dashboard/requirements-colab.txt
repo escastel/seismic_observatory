@@ -5,3 +5,5 @@
 pgserver==0.1.4; python_version < "3.13"
 psycopg[binary]==3.2.3
 plotly==7.1.0
+# Delivery notebook (spec 020): connection required by the RA2 rubric.
+SQLAlchemy==2.1.10

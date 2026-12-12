@@ -1,0 +1,120 @@
+{
+ "default": {
+  "scrollHeight": 1080,
+  "scrollWidth": 1920,
+  "plots": 9,
+  "texts": {
+   "title": "Terremotos de magnitud ≥ 4,0 · noviembre de 2026",
+   "kpis": [
+    "Terremotos933▼ −29,4 % · 1.321 en noviembre de 2025por díaFuertes (M ≥ 6)14▲ +5 · 9 en noviembre de 2025acumulado del periodoMagnitud máxima7,4▲ +0,6 · 6,8 en noviembre de 2025máximo por díaEn el mar (sin país)73,8 %▼ −5,2 pp · 79,0 % en noviembre de 2025por día",
+    "Terremotos933▼ −29,4 % · 1.321 en noviembre de 2025por día"
+   ]
+  }
+ },
+ "selects": [
+  {
+   "id": "dlv-period-5c480cae1314",
+   "label": "Periodo (UTC)",
+   "n": 25,
+   "first": [
+    "2025-01",
+    "2025-02",
+    "2025-03",
+    "2025-04",
+    "2025-05",
+    "2025-06"
+   ],
+   "value": "2026-11"
+  },
+  {
+   "id": "dlv-lo-5c480cae1314",
+   "label": "Magnitud desde",
+   "n": 10,
+   "first": [
+    "4",
+    "4.5",
+    "5",
+    "5.5",
+    "6",
+    "6.5"
+   ],
+   "value": "4"
+  },
+  {
+   "id": "dlv-hi-5c480cae1314",
+   "label": "Magnitud hasta",
+   "n": 10,
+   "first": [
+    "4.5",
+    "5",
+    "5.5",
+    "6",
+    "6.5",
+    "7"
+   ],
+   "value": "9"
+  },
+  {
+   "id": "dlv-area-5c480cae1314",
+   "label": "País o mar",
+   "n": 108,
+   "first": [
+    "all",
+    "sea",
+    "AFG",
+    "ALB",
+    "ATA",
+    "SAU"
+   ],
+   "value": "all"
+  }
+ ],
+ "period-2025": {
+  "title": "Terremotos de magnitud ≥ 4,0 · 2025",
+  "kpis": [
+   "Terremotos18.302▲ +1.531,2 % · 1.122 en 2024por díaFuertes (M ≥ 6)145▲ +137 · 8 en 2024acumulado del periodoMagnitud máxima8,8▲ +1,9 · 6,9 en 2024máximo por díaEn el mar (sin país)78,4 %▲ +4,7 pp · 73,7 % en 2024por día",
+   "Terremotos18.302▲ +1.531,2 % · 1.122 en 2024por día"
+  ],
+  "select_to_plus50ms": 230
+ },
+ "mag-6-plus": {
+  "title": "Terremotos de magnitud ≥ 6,0 · 2025",
+  "kpis": [
+   "Terremotos145▲ +1.712,5 % · 8 en 2024por díaFuertes (M ≥ 6)145▲ +137 · 8 en 2024acumulado del periodoMagnitud máxima8,8▲ +1,9 · 6,9 en 2024máximo por díaEn el mar (sin país)84,1 %▲ +9,1 pp · 75,0 % en 2024por día",
+   "Terremotos145▲ +1.712,5 % · 8 en 2024por día"
+  ],
+  "select_to_plus50ms": 138
+ },
+ "area-sea": {
+  "title": "Terremotos de magnitud ≥ 6,0 · 2025",
+  "kpis": [
+   "Terremotos122▲ +1.933,3 % · 6 en 2024por díaFuertes (M ≥ 6)122▲ +116 · 6 en 2024acumulado del periodoMagnitud máxima8,8▲ +2,0 · 6,8 en 2024máximo por díaEn el mar (sin país)100,0 %0,0 pp · 100,0 % en 2024por día",
+   "Terremotos122▲ +1.933,3 % · 6 en 2024por día"
+  ],
+  "select_to_plus50ms": 132
+ },
+ "area-chile": {
+  "title": "Terremotos de magnitud ≥ 6,0 · 2025",
+  "kpis": [
+   "Terremotos3ND · 0 en 2024por díaFuertes (M ≥ 6)3▲ +3 · 0 en 2024acumulado del periodoMagnitud máxima6,4ND · ND en 2024máximo por díaEn el mar (sin país)0,0 %ND · ND en 2024por día",
+   "Terremotos3ND · 0 en 2024por día"
+  ],
+  "select_to_plus50ms": 127
+ },
+ "reset_check": {
+  "title": "Terremotos de magnitud ≥ 4,0 · noviembre de 2026",
+  "kpis": [
+   "Terremotos933▼ −29,4 % · 1.321 en noviembre de 2025por díaFuertes (M ≥ 6)14▲ +5 · 9 en noviembre de 2025acumulado del periodoMagnitud máxima7,4▲ +0,6 · 6,8 en noviembre de 2025máximo por díaEn el mar (sin país)73,8 %▼ −5,2 pp · 79,0 % en noviembre de 2025por día",
+   "Terremotos933▼ −29,4 % · 1.321 en noviembre de 2025por día"
+  ],
+  "values": [
+   "2026-11",
+   "4",
+   "9",
+   "all"
+  ]
+ },
+ "redraw_ms_last": 63.10000000009313,
+ "errors": [],
+ "external_requests": []
+}

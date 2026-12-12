@@ -1,0 +1,13 @@
+# N4/N5 · Modo instantánea de principio a fin y equivalencia JS / pandas / SQL
+# Fecha: 2026-12-12T01:01:15Z
+# Orden: bash tests/notebook/run_snapshot_mode.sh data/snapshots/20261212-0020 (sin red, sin variables de base)
+
+Cuaderno ejecutado: 03-entrega.ipynb
+  Cuadro autónomo: 8.3 MB; HTML de nbconvert: 8.8 MB
+  Punto 6: carga válida (47777 eventos, 110 países); 5 gráficos con datos (cuenta por tablas de agregación; trazas y barras desde cero: ver T026)
+  Punto 7: 51917 filas = delivery-count; los 4 KPI de pandas = delivery-default-summary
+  Punto 8: 8 de 8 combinaciones iguales entre JS y pandas (recuentos exactos, decimales a 1e-9)
+  Punto 9: sin variables de la base; origen instantánea declarado
+OK: todas las comprobaciones superadas
+
+exit=0 duración=15 s

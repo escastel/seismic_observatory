@@ -1,0 +1,12 @@
+# N7 · Modo base local de principio a fin (checker, contenedor de un solo uso contra la base local)
+# Fecha: 2026-12-12T01:01:08Z
+# Orden: docker compose --profile notebook run --rm --no-deps -T -e DB_HOST=postgres -e DB_PORT=5432 jupyter python -I - < tests/notebook/check_delivery.py
+
+Cuaderno ejecutado: 03-entrega.ipynb
+  Cuadro autónomo: 7.4 MB; HTML de nbconvert: 7.9 MB
+  Punto 6: carga válida (34516 eventos, 106 países); 5 gráficos con datos (cuenta por tablas de agregación; trazas y barras desde cero: ver T026)
+  Punto 7: 36730 filas = delivery-count; los 4 KPI de pandas = delivery-default-summary
+  Punto 8 (equivalencia JS/pandas): no ejecutado (no hay node o aggregate_cli.js en este contenedor)
+OK: todas las comprobaciones superadas
+
+exit=0 duración=7 s

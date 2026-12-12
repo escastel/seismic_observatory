@@ -1,11 +1,27 @@
-# Cuadernos de análisis
+# Cuaderno de entrega
 
-Esta carpeta contiene los cuadernos de Jupyter del proyecto. El cuaderno de ejemplo,
-`01-current-state.ipynb`, muestra el estado actual de los datos de sismos: el total de eventos,
-la tabla por país, un gráfico de magnitudes y una comprobación de que la conexión no puede escribir.
+Esta carpeta contiene `03-entrega.ipynb`, el cuaderno de entrega (spec 020). Lee los terremotos que
+el observatorio guarda en su base de datos (datos públicos del USGS, cruzados con los países de Natural
+Earth), revisa su calidad, los prepara y construye un cuadro de mando de divulgación con filtros.
+Sustituye a los cuadernos anteriores: `01-current-state.ipynb` (spec 016) y `02-dashboard.ipynb`
+(specs 017 y 018), que se retiraron en la spec 020.
 
 Los cuadernos se ejecutan en el contenedor `jupyter`, que tiene su propio perfil `notebook`. Por eso
 `docker compose up` no lo arranca: solo se levanta cuando se pide explícitamente.
+
+## Qué contiene
+
+Cinco fases, en este orden, cada una con su etiqueta de celda:
+
+0. **Objetivo y audiencia.** Qué responde el cuadro de mando y para quién (divulgación).
+1. **Extracción.** Conexión de solo lectura y una consulta con nombre de `db/queries/delivery.sql`.
+2. **Calidad y limpieza.** Perfil de los datos antes de tocarlos, decisiones justificadas y antes y después.
+3. **Cuadro de mando.** Cuatro KPI con su comparación con el año anterior, mapa, serie diaria, países,
+   magnitud, profundidad y filtros (periodo, rango de magnitud, país o «En el mar (sin país)»).
+4. **Conclusiones.** Frases generadas con las cifras de los mismos conjuntos agregados del cuadro de mando.
+
+El aviso del cuaderno es el mismo que el de todo el proyecto: son datos **descriptivos**, no una
+predicción ni una evaluación de riesgo.
 
 ## Antes de arrancarlo: el token
 
@@ -31,7 +47,8 @@ docker compose -f compose.yaml -f compose.remote-db.yaml --profile notebook up -
 
 En modo remoto el servicio espera a que el túnel `db-tunnel` esté sano antes de conectarse.
 
-Después, abre en el navegador la dirección siguiente, sustituyendo `<JUPYTER_TOKEN>` por tu token:
+Después, abre en el navegador la dirección siguiente, sustituyendo `<JUPYTER_TOKEN>` por tu token, y abre
+`03-entrega.ipynb` desde la carpeta de cuadernos:
 
 ```
 http://127.0.0.1:8888/lab?token=<JUPYTER_TOKEN>
@@ -46,61 +63,96 @@ docker compose --profile notebook stop jupyter
 ## Qué puede y qué no puede hacer
 
 - La conexión usa el rol de solo lectura `observatory_reader`, el mismo que la API. Cualquier intento
-  de escritura lo rechaza PostgreSQL por privilegios. Si una celda muestra ese rechazo, es el resultado
+  de escritura lo rechaza PostgreSQL por privilegios. Cada transacción se abre además en modo solo
+  lectura, y la fase 1 comprueba que la base rechaza una escritura: ese rechazo es el resultado
   correcto de la comprobación, no un fallo.
 - El servicio solo se publica en `127.0.0.1:8888` del equipo. No es accesible desde otros equipos de la
   red y no se expone por ngrok.
 - Los cuadernos se editan y se guardan en esta carpeta, que está montada dentro del contenedor.
 
-## Cuadro de mando: `02-dashboard.ipynb`
+## Modo base: contra la base del observatorio
 
-Cuaderno estático con tres vistas: **fenómeno** (evaluación y análisis de los sismos), **tubería**
-(operación de la carga desde USGS) y **fuente** (calidad del dato). Las métricas se leen de
-`db/queries/dashboard.sql`, que está montado en solo lectura dentro del contenedor en `/queries`; el
-cuaderno solo les da forma y no escribe en la base. Muestra descripciones, no predicciones ni evaluaciones
-de riesgo.
+Es el modo de la entrega. Con las cuatro variables de la base presentes (`DB_HOST`, `DB_PORT`,
+`POSTGRES_DB`, `DB_READER_PASSWORD`) el cuaderno se conecta por SQLAlchemy y lee con `observatory_reader`.
+Se ejecuta en el contenedor `jupyter`, en modo local o remoto según la orden de arranque.
 
-Se abre igual que `01-current-state.ipynb`: arranca el contenedor `jupyter` con una de las órdenes de
-«Cómo arrancarlo», entra en la dirección con tu token y abre `02-dashboard.ipynb` desde la carpeta de
-cuadernos.
+El cuaderno no imprime nunca las credenciales ni el URL de conexión. Solo dice «modo local»
+(`DB_HOST=postgres`), «modo remoto, por el túnel» (`DB_HOST=db-tunnel`) o «modo personalizado».
 
-Comprobación automática del cuaderno ejecutado (sale con 0 solo si cumple las reglas de presentación y
-no aparece ningún secreto ni dirección en las salidas). Requiere el stack levantado:
+## Modo instantánea y Colab
+
+Sin variables de base, el cuaderno pasa al **modo instantánea**: no necesita base de datos ni credenciales.
+Clona la etiqueta fija del repositorio, instala las dependencias fijadas, descarga y verifica la
+instantánea pública y ejecuta las mismas consultas SQL sobre una copia local de la base cargada con ella.
+Declara en cada vista de dónde salen los datos y su hora de referencia.
+
+[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/escastel/seismic_observatory/blob/dashboard-colab-3/notebooks/03-entrega.ipynb)
+
+Enlace directo: <https://colab.research.google.com/github/escastel/seismic_observatory/blob/dashboard-colab-3/notebooks/03-entrega.ipynb>
+
+- **No necesita credenciales ni acceso a la base.** Hace falta una cuenta de Google propia y conexión a Internet.
+- La etiqueta `dashboard-colab-3` la crea la autora al publicar el cuaderno. Hasta que exista, la celda de
+  clonado fallará y el enlace no abre el cuaderno ejecutable.
+- La primera ejecución tarda un minuto largo. Ejecuta todas las celdas en orden.
+- Las cifras son las de la hora de referencia de la instantánea, que el cuaderno muestra; no son las de la
+  base en vivo.
+
+## Comprobador automático
+
+`tests/notebook/check_delivery.py` comprueba el cuaderno **ejecutado**: que está sin salidas en el fichero
+versionado, que la ejecución termina sin errores, que están las cinco fases en orden, que las salidas y el
+HTML no contienen secretos ni direcciones externas, que el cuadro de mando es válido y que su cálculo
+coincide con el de pandas. Sale con 0 solo si todo pasa. Requiere el stack levantado:
 
 ```bash
 docker compose -f compose.yaml -f compose.remote-db.yaml --profile notebook \
     exec -T -e CHECK_FORBIDDEN_WORDS='<cuenta de administración>' jupyter \
-    python -I - < tests/notebook/check_dashboard.py
+    python -I - < tests/notebook/check_delivery.py
 ```
 
 `CHECK_FORBIDDEN_WORDS` (opcional, separadas por comas) son palabras que no pueden aparecer en ninguna
 salida, como el nombre de la cuenta de administración de la máquina remota. Se dan al ejecutar y nunca
-se escriben en el repositorio.
+se escriben en el repositorio. En modo local, quita `-f compose.remote-db.yaml`.
 
-Exportación a HTML, ejecutando el cuaderno dentro del contenedor. Los scripts externos quedan desactivados
-(`--HTMLExporter.mathjax_url=` y `--HTMLExporter.require_js_url=`). El resultado va a `data/exports/`, que
-Git ignora; crea esa carpeta si no existe:
+La prueba del modo instantánea (sin red, sin variables de base) está en `tests/notebook/run_snapshot_mode.sh`.
+
+## Exportación: `deploy/export-delivery.sh`
+
+Ejecuta el cuaderno dentro del contenedor, aplica el comprobador de secretos y, **solo si pasa**, escribe
+tres ficheros en `data/exports/` (ignorado por Git) con la misma marca de tiempo:
+
+- el cuaderno ejecutado con sus salidas;
+- su HTML de nbconvert, sin MathJax ni require.js externos;
+- el cuadro de mando autónomo a pantalla completa.
 
 ```bash
-docker compose -f compose.yaml -f compose.remote-db.yaml --profile notebook \
-    exec -T jupyter jupyter nbconvert --to html --execute --no-input --stdout \
-    --HTMLExporter.mathjax_url= --HTMLExporter.require_js_url= 02-dashboard.ipynb \
-    > data/exports/02-dashboard-<AAAAMMDD-HHMM>.html
+bash deploy/export-delivery.sh --remote    # base remota; sin --remote, la base local
 ```
 
-`--no-input` oculta el código en el HTML: el cuadro de mando enseña las figuras y los textos, no su fuente.
+Códigos de salida: 0 correcto; 1 la ejecución falló; 2 apareció un secreto o un recurso externo (no se
+escribe nada); 3 el contenedor no está en marcha.
 
-En Git Bash (Windows), antepón `MSYS_NO_PATHCONV=1` a las órdenes que pasen rutas de contenedor, por
-ejemplo `MSYS_NO_PATHCONV=1 docker compose ...`, para que no se conviertan en rutas de Windows.
+En Git Bash (Windows), antepón `MSYS_NO_PATHCONV=1` a las órdenes que pasen rutas de contenedor, para que
+no se conviertan en rutas de Windows.
 
-El cuaderno se versiona **sin salidas**. Antes de cada commit, límpialas dentro del contenedor (no hace falta tener Jupyter en el equipo; `notebooks/` está montado, así que el cambio queda en el fichero del repositorio):
+## «Confiar en el cuaderno»
+
+El cuadro de mando es un componente HTML con JavaScript. Al abrir de nuevo un `.ipynb` ejecutado (o su
+HTML), el navegador no ejecuta ese JavaScript hasta que confías en el cuaderno: Jupyter lo indica con el
+aviso de «no confiable». Usa **Confiar en el cuaderno** (en JupyterLab, desde el indicador de confianza)
+para que los filtros funcionen. Confía solo en cuadernos que tú hayas ejecutado.
+
+## Versionado sin salidas
+
+El cuaderno se versiona **sin salidas**. Antes de cada commit, límpialas dentro del contenedor (no hace falta
+tener Jupyter en el equipo; `notebooks/` está montado, así que el cambio queda en el fichero del repositorio):
 
 ```bash
 MSYS_NO_PATHCONV=1 docker compose -f compose.yaml -f compose.remote-db.yaml --profile notebook \
-    exec -T jupyter jupyter nbconvert --clear-output --inplace 02-dashboard.ipynb
+    exec -T jupyter jupyter nbconvert --clear-output --inplace 03-entrega.ipynb
 ```
 
-En modo local, la misma orden sin `-f compose.remote-db.yaml`.
+En modo local, la misma orden sin `-f compose.remote-db.yaml`. La copia ejecutada va a `data/exports/`, nunca a Git.
 
 ## Antes de guardar un cuaderno
 
@@ -109,22 +161,6 @@ En modo local, la misma orden sin `-f compose.remote-db.yaml`.
   **Edit > Clear All Outputs** antes de guardar.
 - Los datos que muestran los cuadernos son descriptivos. No son una predicción ni una evaluación de riesgo.
 - Los puntos de control `.ipynb_checkpoints/` se generan solos y no se versionan.
-
-## Ejecutar `02-dashboard.ipynb` en Colab
-
-[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/escastel/seismic_observatory/blob/main/notebooks/02-dashboard.ipynb)
-
-Enlace directo: <https://colab.research.google.com/github/escastel/seismic_observatory/blob/main/notebooks/02-dashboard.ipynb>
-
-- **No necesita credenciales ni acceso a la base.** Hace falta una cuenta de Google propia y conexión a Internet.
-- El cuaderno clona el repositorio en la etiqueta fija `dashboard-colab-2` (constante `REPO_REF` de la celda de configuración). Instala las dependencias de `dashboard/requirements-colab.txt`, descarga la **instantánea pública** y calcula las métricas sobre ella.
-- Las cifras son las de la hora de referencia de la instantánea, que el cuaderno muestra en cada vista; no son las de la base en vivo.
-- La primera ejecución tarda un minuto largo. Ejecuta todas las celdas en orden.
-- La etiqueta `dashboard-colab-2` la crea la autora al publicar. Si todavía no existe, la celda de clonado fallará; el estado de la comprobación en Colab está en [docs/evidence/018/README.md](../docs/evidence/018/README.md).
-
-## Ejecutar `02-dashboard.ipynb` contra la base
-
-Igual que en la sección «Cuadro de mando» de arriba: arranca el contenedor `jupyter` (modo local o remoto), entra con tu `JUPYTER_TOKEN` y abre `02-dashboard.ipynb`. Las consultas son las de `db/queries/dashboard.sql` y la conexión es de solo lectura.
 
 ## Generar, verificar y refrescar la instantánea
 
@@ -186,4 +222,4 @@ El script construye la imagen `observatory-panel-tests:clean` con las versiones 
 
 ## Quién publica y despliega
 
-La publicación del release `snapshot-latest`, la creación de la etiqueta `dashboard-colab-2` y los despliegues (panel en Streamlit Cloud, Colab con la etiqueta) los hace la autora, o se hacen con su confirmación expresa cada vez. Este README describe los pasos; no los ejecuta nadie por su cuenta.
+La publicación del release `snapshot-latest`, la creación de la etiqueta `dashboard-colab-3` y los despliegues (panel en Streamlit Cloud, Colab con la etiqueta) los hace la autora, o se hacen con su confirmación expresa cada vez. Este README describe los pasos; no los ejecuta nadie por su cuenta.

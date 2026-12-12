@@ -106,7 +106,7 @@ S1, S2, S3 y H1 no comparten ficheros y pueden ir a la vez. S2 y H1 tocan `tests
 - [X] T033 [A0] Orden de solo lectura `python -m dashboard quality <nombre>` en `dashboard/__main__.py` y su prueba `tests/db/test_quality_cli.py`, para que la autora ejecute las consultas de T030 sin escribir SQL ([contracts/cli-additions.md](contracts/cli-additions.md))
 - [X] T030 [AUT] Contra Azure: `catalog-loader --start 2024-01-01 --end 2025-01-01`, `catalog-coverage-by-day` para 2024 (366 días cubiertos), `quality-reflag` y `--apply`, `negative-depth-diagnosis` (0 sin marca); pegar las salidas en `docs/evidence/019/v13-azure.md` (V13)
 - [X] T031 [AUT] Instalar `gh` y `gh auth login`; `gh release create snapshot-v2 --prerelease`; `install-task.ps1`; ejecutar la tarea a mano; comprobar `snapshot-v2` y que `snapshot-latest` no cambió; al día siguiente, revisar la ejecución programada; añadir a `deploy/daily/keep-snapshots.txt` el nombre de cada copia con fecha que cite una evidencia; evidencia V14 (`docs/evidence/019/v14-daily-task.md`)
-- [ ] T032 [A0] Con T031 hecha: push, PR y merge, cada uno con permiso (el panel de `main` necesita `snapshot-v2` publicado)
+- [X] T032 [A0] Con T031 hecha: push, PR y merge, cada uno con permiso (el panel de `main` necesita `snapshot-v2` publicado)
 
 ## Dependencies & Execution Order
 

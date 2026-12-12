@@ -1,7 +1,8 @@
--- Métricas del cuadro de mando (spec 017): la definición única que usan el cuaderno
--- notebooks/02-dashboard.ipynb, las pruebas tests/db/test_dashboard_queries.py, el banco
+-- Métricas del cuadro de mando (spec 017): la definición única que usan el antiguo cuaderno
+-- 02-dashboard (retirado en la spec 020), las pruebas tests/db/test_dashboard_queries.py, el banco
 -- tests/benchmark/dashboard_benchmark.py, el panel Streamlit y el motor embebido de la spec 018
--- (y, más adelante, Metabase).
+-- (y, más adelante, Metabase). La consulta de extracción del cuaderno de entrega (spec 020) está
+-- en db/queries/delivery.sql.
 -- Contrato: specs/017-notebook-dashboard/contracts/dashboard-queries.md y, para los parámetros
 -- dash.*, specs/018-colab-streamlit-dashboard/contracts/dashboard-parameters.md.
 -- Reglas comunes: specs/017-notebook-dashboard/data-model.md.

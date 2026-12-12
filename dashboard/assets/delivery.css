@@ -1,0 +1,91 @@
+/* Delivery dashboard styles. Every class is prefixed with dlv- to avoid clashes with Jupyter or Colab. */
+.dlv-root {
+  --dlv-blue: #1f4e79;
+  --dlv-gray: #aeb4bc;
+  --dlv-orange: #d97a1c;
+  --dlv-ink: #3a3f47;
+  --dlv-muted: #6b7280;
+  --dlv-line: #e3e6ea;
+  container-type: inline-size;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-size: clamp(14px, 1.2cqw, 16px);
+  color: var(--dlv-ink);
+  background: #ffffff;
+  line-height: 1.35;
+  box-sizing: border-box;
+}
+.dlv-shell { display: grid; grid-template-columns: 300px minmax(0, 1fr); }
+.dlv-root *, .dlv-root *::before, .dlv-root *::after { box-sizing: border-box; }
+
+.dlv-side { background: #f0f2f6; padding: 24px 22px; display: flex; flex-direction: column; gap: 14px; min-height: 100%; }
+.dlv-side-title { margin: 0 0 4px; font-size: 1.5em; color: var(--dlv-ink); }
+.dlv-field { display: flex; flex-direction: column; gap: 4px; }
+.dlv-label { color: var(--dlv-muted); font-size: 0.95em; }
+.dlv-select {
+  font: inherit; color: var(--dlv-ink); background: #ffffff; border: 1px solid #cfd4db; border-radius: 8px;
+  padding: 7px 10px; width: 100%;
+}
+.dlv-reset {
+  align-self: flex-start; background: none; border: 0; padding: 4px 0; font: inherit; color: var(--dlv-blue);
+  cursor: pointer; text-decoration: underline;
+}
+.dlv-foot { margin-top: auto; font-size: 0.85em; color: var(--dlv-muted); }
+.dlv-foot p { margin: 4px 0; }
+
+.dlv-main { padding: 18px 28px 14px; min-width: 0; }
+.dlv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.dlv-title { margin: 0; font-size: 2em; line-height: 1.15; color: var(--dlv-ink); }
+.dlv-legend { display: flex; gap: 16px; white-space: nowrap; font-size: 1em; }
+.dlv-leg-cur::before, .dlv-leg-prev::before {
+  content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 6px; background: var(--dlv-blue);
+}
+.dlv-leg-prev::before { background: var(--dlv-gray); }
+.dlv-decl { margin: 6px 0 0; color: var(--dlv-muted); }
+.dlv-note { margin: 2px 0 0; color: var(--dlv-muted); font-size: 0.85em; }
+
+.dlv-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; margin-top: 14px; }
+.dlv-kpi-label { color: var(--dlv-muted); font-size: 1.1em; }
+.dlv-kpi-value { font-size: clamp(32px, 2.8em, 44px); font-weight: 700; line-height: 1.05; }
+.dlv-kpi-delta { margin: 2px 0 4px; font-size: 0.95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dlv-delta-main { font-weight: 700; }
+.dlv-delta-prev { color: var(--dlv-muted); }
+.dlv-spark { height: 52px; }
+.dlv-kpi-sub { font-size: 0.8em; color: var(--dlv-muted); }
+
+.dlv-center { display: grid; grid-template-columns: 3fr 2fr; gap: 28px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--dlv-line); }
+.dlv-detail { display: grid; grid-template-columns: 1.15fr 1.15fr 1fr; gap: 28px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--dlv-line); }
+.dlv-card { min-width: 0; }
+.dlv-card-title { margin: 4px 0 2px; font-size: 1.2em; color: var(--dlv-ink); }
+.dlv-cap { margin: 2px 0 0; font-size: 0.8em; color: var(--dlv-muted); }
+.dlv-cap-top { margin: 0 0 2px; }
+.dlv-plot { width: 100%; }
+.dlv-plot-map { height: clamp(220px, 28cqw, 320px); }
+.dlv-plot-day { height: clamp(220px, 28cqw, 320px); }
+.dlv-plot-bars { height: clamp(180px, 17cqw, 230px); }
+.dlv-plot-depth { height: clamp(150px, 14cqw, 190px); }
+
+@container (max-width: 1100px) {
+  .dlv-shell { grid-template-columns: minmax(0, 1fr); }
+  .dlv-side { flex-direction: row; flex-wrap: wrap; align-items: flex-end; min-height: 0; padding: 14px 20px; }
+  .dlv-side-title { flex-basis: 100%; }
+  .dlv-field { flex: 1 1 160px; }
+  .dlv-foot { flex-basis: 100%; margin-top: 0; }
+  .dlv-main { padding: 14px 16px; }
+  .dlv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+  .dlv-center { grid-template-columns: minmax(0, 1fr); }
+  .dlv-detail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dlv-head { flex-direction: column; }
+  .dlv-title { font-size: 1.6em; }
+}
+
+@container (max-width: 640px) {
+  .dlv-main { padding: 12px 12px; }
+  .dlv-side { padding: 12px; }
+  .dlv-field { flex: 1 1 130px; }
+  .dlv-kpis { gap: 14px 16px; }
+  .dlv-kpi-delta { white-space: normal; }
+  .dlv-detail { grid-template-columns: minmax(0, 1fr); }
+  .dlv-legend { flex-wrap: wrap; white-space: normal; }
+  .dlv-title { font-size: 1.4em; }
+  .dlv-plot-map, .dlv-plot-day { height: 240px; }
+}
