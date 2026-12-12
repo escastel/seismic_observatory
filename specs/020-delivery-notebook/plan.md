@@ -73,7 +73,7 @@ con la vista anual (≈ 15 000 puntos); HTML autónomo < 12 MB.
 | VIII. Contrato de la API | No se toca | ✅ n/a |
 | IX. Evidencia ejecutada | Escenarios N1–N16 con evidencia en `docs/evidence/020/`; pruebas de comportamiento (resultados, no texto del código) | ✅ |
 | Stack: biblioteca nueva | SQLAlchemy resuelve un requisito literal de la rúbrica (fuente normativa) y queda fijada | ✅ |
-| Stack: cuadernos | Sin salidas en Git; copia ejecutada en `data/exports/` sin secretos | ✅ |
+| Stack: cuadernos | Sin salidas en Git; copia ejecutada en `data/exports/` sin secretos. **Enmienda 2.5.0 (tras el merge)**: el cuaderno se versiona ejecutado contra la base en uso y sus HTML en `notebook-html/`, publicados con `deploy/publish_delivery.py` (fase 11 de tasks.md) | ✅ |
 | Stack: instantánea y Colab | Sin cambios en la instantánea; Colab como superficie de solo lectura | ✅ |
 | Repositorio público | La rúbrica y el mockup siguen fuera de Git; la guía de la autora no se versiona | ✅ |
 | Idioma | Código y nombres en inglés; Markdown y textos visibles en español | ✅ |

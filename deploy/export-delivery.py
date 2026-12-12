@@ -2,7 +2,7 @@
 
     python -I - < deploy/export-delivery.py > delivery.tar
 
-Executes /notebooks/03-entrega.ipynb in memory with DELIVERY_EXPORT_DIR set to a temporary folder,
+Executes /notebooks/dashboard.ipynb in memory with DELIVERY_EXPORT_DIR set to a temporary folder,
 applies checker points 2, 4 and 5 (no error output, no secrets / IPv4 / CHECK_FORBIDDEN_WORDS, no external
 script or link) and, only if they pass, writes a tar on stdout with the three files of data-model section 7.
 All messages go to stderr; no environment value is ever printed.
@@ -25,8 +25,8 @@ import nbformat
 from nbclient import NotebookClient
 from nbconvert import HTMLExporter
 
-NOTEBOOK = os.environ.get("EXPORT_NOTEBOOK", "/notebooks/03-entrega.ipynb")
-STEM = "03-entrega"
+NOTEBOOK = os.environ.get("EXPORT_NOTEBOOK", "/notebooks/dashboard.ipynb")
+STEM = "dashboard"
 ALLOWED_HOSTS = ("postgres", "db-tunnel")
 
 IPV4 = re.compile(r"(?<![\d.])(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}(?![\d.])")

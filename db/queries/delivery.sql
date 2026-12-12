@@ -1,4 +1,4 @@
--- Consultas del cuaderno de entrega notebooks/03-entrega.ipynb (spec 020).
+-- Consultas del cuaderno notebooks/dashboard.ipynb (spec 020).
 -- Contrato: specs/020-delivery-notebook/contracts/delivery-queries.md. El panel de la spec C puede
 -- adoptarlas para compartir la definición con el cuaderno.
 --

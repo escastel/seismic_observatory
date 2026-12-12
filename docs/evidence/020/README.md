@@ -11,7 +11,7 @@ pruebas de la 019), 34 516 con M ≥ 4 y 27 083 sin país. La base en uso tiene 
 |---|---|---|---|
 | N1 | Consultas nuevas | superado | `n01-sql-validation.txt`, `n01-delivery-queries.txt` |
 | N2 | Componente y contorno | superado | `n02-unit.txt`, `n02-db-suite.txt` |
-| N3 | Cuaderno sin salidas | superado | `n03-no-outputs.txt` |
+| N3 | Cuaderno sin salidas (sustituido por N17 tras la enmienda 2.5.0) | superado | `n03-no-outputs.txt` |
 | N4 | Modo instantánea de principio a fin | superado | `n04-snapshot-mode.txt` |
 | N5 | Equivalencia JS / pandas / SQL | superado | `n05-equivalence.txt` |
 | N6 | Reglas de visualización | superado | `n06-chart-rules.txt` |
@@ -25,6 +25,7 @@ pruebas de la 019), 34 516 con M ≥ 4 y 27 083 sin país. La base en uso tiene 
 | N14 | Un solo cuaderno | superado | `n14-single-notebook.txt` |
 | N15 | Colab | de la autora | `n15-colab.md` |
 | N16 | Cumplimiento de la rúbrica | hecho | `n16-rubric.md` |
+| N17 | Copia ejecutada publicada en el repositorio (enmienda 2.5.0) | superado | `n17-published-copy.txt` |
 
 ## Resumen de la suite (2026-12-12, una sola ejecución)
 

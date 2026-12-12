@@ -154,9 +154,13 @@ como superficie de ejecución de cuadernos de solo lectura.
   cinco obligatorios y MUST NOT arrancar con `docker compose up` sin pedirlos. El de cuadernos
   MUST conectarse con el rol de solo lectura, MUST publicarse únicamente en `127.0.0.1`, MUST
   protegerse con un token tomado de `.env`, y los cuadernos MUST NOT contener contraseñas ni
-  tokens en su código ni en la salida guardada. Los cuadernos se versionan **sin salidas**; la
-  copia ejecutada que se entrega (`.ipynb` con salidas y su HTML) vive en `data/exports/`, MUST
-  NOT versionarse y MUST NOT mostrar secretos.
+  tokens en su código ni en la salida guardada. Los cuadernos se versionan **sin salidas**, con
+  una única excepción (enmienda 2.5.0): el cuaderno del cuadro de mando `notebooks/dashboard.ipynb` PUEDE
+  versionarse **ejecutado** contra la base en uso, y sus dos HTML en `notebook-html/`. Solo se
+  versiona la última ejecución; MUST salir de la exportación documentada, que solo escribe si las
+  comprobaciones de secretos pasan; su código MUST coincidir con el del cuaderno versionado; y MUST
+  NOT mostrar host, usuario, contraseña, token ni IP. Las demás copias de trabajo viven en
+  `data/exports/`, que MUST NOT versionarse.
 - El authtoken de ngrok y cualquier credencial MUST NOT estar en Git ni en el frontend;
   `.env.example` no contiene secretos.
 - Quedan fuera de alcance Spark, Flink, Kubernetes y aprendizaje automático. Como **única
@@ -249,4 +253,4 @@ límite; MINOR al añadir un principio, sección o requisito material; PATCH par
 cambio de significado. Cada plan MUST incluir una comprobación de cumplimiento constitucional
 antes del diseño y otra después, y cualquier excepción MUST quedar justificada por escrito.
 
-**Version**: 2.4.1 | **Ratified**: 2026-11-09 | **Last Amended**: 2026-12-11
+**Version**: 2.5.0 | **Ratified**: 2026-11-09 | **Last Amended**: 2026-12-12
