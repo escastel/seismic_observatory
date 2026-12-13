@@ -13,7 +13,7 @@ Points: 1 the versioned file has no outputs or, if it is the published executed 
 its saved outputs leak nothing; 2 execution without errors; 3 tags in order; 4 no secrets,
 literal IPv4 (the plotly.js bundle is skipped) or CHECK_FORBIDDEN_WORDS in outputs, nbconvert HTML and
 standalone HTML; 5 no external <script src>/<link href>; 6 valid payload and 5-7 charts; 7 rows =
-delivery-count and pandas = delivery-default-summary; 8 JS/pandas equivalence in 8 filter combinations
+delivery-count and pandas (last complete month) = delivery-default-summary; 8 JS/pandas equivalence in 8 filter combinations
 (needs node; env CHECK_REQUIRE_NODE=1 makes its absence a failure); 9 with CHECK_ORIGIN=snapshot no
 database variable and the notebook declares the snapshot origin.
 
@@ -151,7 +151,9 @@ _summary = {k: _plain(v) for k, v in default_summary.items()}
 _dump = {
     "payload": payload, "filters": _combos, "pandas": _pandas,
     "meta": {"raw_rows": int(len(events_raw)), "sql_events": int(sql_count["events"]),
-             "default_summary": _summary, "empty_events": _pandas[-1]["kpis"]["events"]["current"]},
+             "default_summary": _summary, "empty_events": _pandas[-1]["kpis"]["events"]["current"],
+             # delivery-default-summary covers the last complete month; since spec 022 DEFAULT is last-30d.
+             "contrast_period": _months[-1] if _months else DEFAULT["period"]},
 }
 with open(__DUMP_PATH__, "w", encoding="utf-8", newline="\n") as _fh:
     _json.dump(_dump, _fh)
@@ -269,14 +271,18 @@ def check_sql(dump):
     meta = dump["meta"]
     if meta["raw_rows"] != meta["sql_events"]:
         fail(f"punto 7: filas extraídas {meta['raw_rows']} distintas de delivery-count.events {meta['sql_events']}")
-    ds, kp = meta["default_summary"], dump["pandas"][0]["kpis"]
+    contrast = meta.get("contrast_period")
+    idx = next((i for i, f in enumerate(dump["filters"])
+                if f["period"] == contrast and {k: v for k, v in f.items() if k != "period"}
+                == {k: v for k, v in dump["filters"][0].items() if k != "period"}), 0)
+    ds, kp = meta["default_summary"], dump["pandas"][idx]["kpis"]
     for kpi, cur, prev in (("events", "events", "previous_events"), ("strong", "strong", "previous_strong"),
                            ("max_magnitude", "max_magnitude", "previous_max_magnitude"),
                            ("sea_pct", "sea_pct", "previous_sea_pct")):
         for got, want in ((kp[kpi]["current"], ds[cur]), (kp[kpi]["previous"], ds[prev])):
             if not (got is None and want is None) and (got is None or want is None or abs(got - want) > 1e-6):
                 fail(f"punto 7: el KPI {kpi} de pandas no coincide con delivery-default-summary")
-    notes.append(f"Punto 7: {meta['raw_rows']} filas = delivery-count; los 4 KPI de pandas = delivery-default-summary")
+    notes.append(f"Punto 7: {meta['raw_rows']} filas = delivery-count; los 4 KPI de pandas ({contrast}) = delivery-default-summary")
     if meta["empty_events"] not in (0, None) and meta["empty_events"] != 0:
         fail("punto 8: la combinación «sin eventos» tiene eventos; hay que cambiar sus filtros")
 
