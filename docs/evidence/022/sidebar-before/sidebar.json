@@ -1,0 +1,236 @@
+[
+  {
+    "width": 1920,
+    "height": 950,
+    "label": "before",
+    "phase": "inicial",
+    "collapseButtonVisible": false,
+    "collapseButtonOffered": true,
+    "expandButtonVisible": false,
+    "expandButtonBox": null,
+    "overlapsText": [],
+    "sidebarOpen": true,
+    "file": "sidebar-before-1920x950-inicial.png",
+    "pageErrors": 0
+  },
+  {
+    "width": 1920,
+    "height": 950,
+    "label": "before",
+    "phase": "tras-scroll",
+    "mainScrollTop": 0,
+    "collapseButtonVisible": false,
+    "collapseButtonOffered": false,
+    "expandButtonVisible": true,
+    "expandButtonBox": {
+      "x": 290,
+      "y": 16,
+      "width": 28,
+      "height": 28
+    },
+    "overlapsText": [
+      "span: Terremotos de magnitud ≥ 4,0 · noviembre de 2026"
+    ],
+    "sidebarOpen": false,
+    "file": "sidebar-before-1920x950-tras-scroll.png",
+    "pageErrors": 0
+  },
+  {
+    "width": 1920,
+    "height": 950,
+    "label": "before",
+    "phase": "tras-abrir",
+    "collapseButtonVisible": false,
+    "collapseButtonOffered": false,
+    "expandButtonVisible": true,
+    "expandButtonBox": {
+      "x": 290,
+      "y": 16,
+      "width": 28,
+      "height": 28
+    },
+    "overlapsText": [
+      "span: Terremotos de magnitud ≥ 4,0 · noviembre de 2026"
+    ],
+    "sidebarOpen": false,
+    "clicked": true,
+    "sidebarOpenAfterClick": true,
+    "file": "sidebar-before-1920x950-tras-abrir.png",
+    "pageErrors": 0
+  },
+  {
+    "width": 1920,
+    "height": 950,
+    "label": "before",
+    "phase": "tras-recargar-plegado",
+    "cycle": 1,
+    "collapseButtonVisible": false,
+    "collapseButtonOffered": false,
+    "expandButtonVisible": true,
+    "expandButtonBox": {
+      "x": 290,
+      "y": 16,
+      "width": 28,
+      "height": 28
+    },
+    "overlapsText": [
+      "span: Terremotos de magnitud ≥ 4,0 · noviembre de 2026"
+    ],
+    "sidebarOpen": false,
+    "file": "sidebar-before-1920x950-tras-recargar-plegado.png",
+    "pageErrors": 0
+  },
+  {
+    "width": 1920,
+    "height": 950,
+    "label": "before",
+    "phase": "tras-recargar-plegado",
+    "cycle": 2,
+    "collapseButtonVisible": false,
+    "collapseButtonOffered": false,
+    "expandButtonVisible": true,
+    "expandButtonBox": {
+      "x": 290,
+      "y": 16,
+      "width": 28,
+      "height": 28
+    },
+    "overlapsText": [
+      "span: Terremotos de magnitud ≥ 4,0 · noviembre de 2026"
+    ],
+    "sidebarOpen": false,
+    "file": "sidebar-before-1920x950-tras-recargar-plegado.png",
+    "pageErrors": 0
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "label": "before",
+    "phase": "inicial",
+    "collapseButtonVisible": false,
+    "collapseButtonOffered": false,
+    "expandButtonVisible": true,
+    "expandButtonBox": {
+      "x": 15.75,
+      "y": 14,
+      "width": 24.5,
+      "height": 24.5
+    },
+    "overlapsText": [
+      "span: Terremotos de magnitud ≥ 4,0 · noviembre de 2026"
+    ],
+    "sidebarOpen": false,
+    "file": "sidebar-before-390x844-inicial.png",
+    "pageErrors": 0
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "label": "before",
+    "phase": "tras-scroll",
+    "mainScrollTop": 600,
+    "collapseButtonVisible": false,
+    "collapseButtonOffered": false,
+    "expandButtonVisible": true,
+    "expandButtonBox": {
+      "x": 15.75,
+      "y": 14,
+      "width": 24.5,
+      "height": 24.5
+    },
+    "overlapsText": [],
+    "sidebarOpen": false,
+    "file": "sidebar-before-390x844-tras-scroll.png",
+    "pageErrors": 0
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "label": "before",
+    "phase": "tras-abrir",
+    "collapseButtonVisible": false,
+    "collapseButtonOffered": false,
+    "expandButtonVisible": true,
+    "expandButtonBox": {
+      "x": 15.75,
+      "y": 14,
+      "width": 24.5,
+      "height": 24.5
+    },
+    "overlapsText": [],
+    "sidebarOpen": false,
+    "clicked": true,
+    "sidebarOpenAfterClick": true,
+    "file": "sidebar-before-390x844-tras-abrir.png",
+    "pageErrors": 0
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "label": "before",
+    "phase": "tras-recargar-plegado",
+    "cycle": 1,
+    "collapseButtonVisible": false,
+    "collapseButtonOffered": false,
+    "expandButtonVisible": true,
+    "expandButtonBox": {
+      "x": 15.75,
+      "y": 14,
+      "width": 24.5,
+      "height": 24.5
+    },
+    "overlapsText": [
+      "span: Terremotos de magnitud ≥ 4,0 · noviembre de 2026"
+    ],
+    "sidebarOpen": false,
+    "file": "sidebar-before-390x844-tras-recargar-plegado.png",
+    "pageErrors": 0
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "label": "before",
+    "phase": "tras-recargar-plegado",
+    "cycle": 2,
+    "collapseButtonVisible": false,
+    "collapseButtonOffered": false,
+    "expandButtonVisible": true,
+    "expandButtonBox": {
+      "x": 15.75,
+      "y": 14,
+      "width": 24.5,
+      "height": 24.5
+    },
+    "overlapsText": [
+      "span: Terremotos de magnitud ≥ 4,0 · noviembre de 2026"
+    ],
+    "sidebarOpen": false,
+    "file": "sidebar-before-390x844-tras-recargar-plegado.png",
+    "pageErrors": 0
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "label": "before",
+    "phase": "tras-ensanchar",
+    "viewportWidened": 1920,
+    "viewportHeightWidened": 950,
+    "collapseButtonVisible": false,
+    "collapseButtonOffered": false,
+    "expandButtonVisible": true,
+    "expandButtonBox": {
+      "x": 290,
+      "y": 16,
+      "width": 28,
+      "height": 28
+    },
+    "overlapsText": [
+      "span: Terremotos de magnitud ≥ 4,0 · noviembre de 2026"
+    ],
+    "sidebarOpen": false,
+    "clicked": true,
+    "sidebarOpenAfterClick": true,
+    "file": "sidebar-before-390x844-tras-ensanchar.png",
+    "pageErrors": 0
+  }
+]

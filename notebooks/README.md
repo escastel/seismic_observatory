@@ -99,6 +99,13 @@ Enlace directo: <https://colab.research.google.com/github/escastel/seismic_obser
 - Las cifras son las de la hora de referencia de la instantánea, que el cuaderno muestra; no son las de la
   base en vivo.
 
+## Nota para la entrega
+
+- Streamlit Community Cloud duerme el panel tras unas 12 horas sin tráfico. Despertarlo tarda unos minutos:
+  abre el enlace unos minutos antes de enseñarlo.
+- Desde la spec 022 el cuaderno ofrece el periodo «Últimos 30 días» y abre en él (cambio intencionado, igual
+  que en el panel). Su salida versionada queda desfasada hasta volver a ejecutarlo contra la base en uso.
+
 ## Comprobador automático
 
 `tests/notebook/check_delivery.py` comprueba el cuaderno **ejecutado**: que las salidas guardadas en el

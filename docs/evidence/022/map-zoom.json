@@ -1,0 +1,53 @@
+{
+  "initial": {
+    "x": [
+      -310.4,
+      310.4
+    ],
+    "y": [
+      -69.8,
+      85.2
+    ]
+  },
+  "buttons": [
+    "Reset axes",
+    "Fullscreen"
+  ],
+  "points": 967,
+  "latMin": -64.82,
+  "latMax": 80.23,
+  "allInside": true,
+  "afterWheel": {
+    "x": [
+      -280.9,
+      280.9
+    ],
+    "y": [
+      -62.4,
+      77.9
+    ]
+  },
+  "afterDrag": {
+    "x": [
+      -354.7,
+      207.1
+    ],
+    "y": [
+      -37.8,
+      102.5
+    ]
+  },
+  "afterReset": {
+    "x": [
+      -310.4,
+      310.4
+    ],
+    "y": [
+      -69.8,
+      85.2
+    ]
+  },
+  "zoomed": true,
+  "panned": true,
+  "reset": true
+}

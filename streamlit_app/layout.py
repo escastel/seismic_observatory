@@ -12,7 +12,9 @@ ACCENT = "#d97a1c"     # M >= 6, findings, failures
 TEXT = "#3a3f47"
 MUTED = "#6b7280"
 
-NOT_APPLICABLE = "No aplica en esta página"
+NOT_APPLICABLE = "Magnitud y país solo se aplican en «Fenómeno»; se conservan al volver."
+MIN_SPARK_POINTS = 5   # fewer points than this draw no sparkline
+SPARK_HEIGHT = 46
 EMPTY_MESSAGE = "Sin eventos con estos filtros"
 CHART_CONFIG = {"displayModeBar": False}
 CSS_PATH = Path(__file__).with_name("style.css")
@@ -23,9 +25,10 @@ def inject_css():
     st.markdown(f"<style>{CSS_PATH.read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
 
 
-def header(title, declaration, legend=("periodo actual", "referencia"), goal=None):
-    """Large title on the left, colour legend on the right, grey declaration line below and an
-    optional small goal line."""
+def header(title, declaration, legend=("periodo actual", "referencia"), goal=None, short=None):
+    """Large title on the left, colour legend on the right. Declaration and goal lines show in full on
+    wide screens; at <= 640 px they fold into an expander and only the short line (period, filters,
+    incomplete-period notice) stays visible."""
     cur, ref = (html.escape(text) for text in legend)
     lines = ""
     if declaration:
@@ -36,18 +39,35 @@ def header(title, declaration, legend=("periodo actual", "referencia"), goal=Non
         f'<div class="obs-head"><h1 class="obs-title">{html.escape(title)}</h1>'
         f'<div class="obs-legend"><span style="color:{CURRENT}">■</span> {cur}'
         f'&nbsp;&nbsp;<span style="color:{REFERENCE}">■</span> {ref}</div></div>'
-        f'<div class="obs-lines">{lines}</div>',
+        f'<div class="obs-lines obs-lines-wide">{lines}</div>',
         unsafe_allow_html=True,
     )
+    with st.container(key="obs-lines-narrow"):
+        if short:
+            st.markdown(f'<div class="obs-lines-short">{html.escape(short)}</div>', unsafe_allow_html=True)
+        if lines:
+            with st.expander("Qué muestra y cómo se calcula", expanded=False):
+                st.markdown(f'<div class="obs-lines">{lines}</div>', unsafe_allow_html=True)
 
 
-def sparkline(series, reference=None, color=CURRENT, height=38):
+def drawable(series):
+    """True if the series has at least MIN_SPARK_POINTS values that are neither None nor NaN."""
+    if not series:
+        return False
+    good = [v for v in series if v is not None and v == v]
+    return len(good) >= MIN_SPARK_POINTS
+
+
+def sparkline(series, reference=None, color=CURRENT, height=SPARK_HEIGHT):
     """A small axis-less line figure; the reference series (if any) is drawn in grey underneath."""
     fig = go.Figure()
     if reference:
         fig.add_scatter(y=list(reference), mode="lines", line={"color": REFERENCE, "width": 1.5}, hoverinfo="skip")
-    fig.add_scatter(y=list(series), mode="lines", line={"color": color, "width": 2}, hoverinfo="skip")
-    fig.update_layout(height=height, margin={"l": 0, "r": 0, "t": 0, "b": 0}, showlegend=False,
+    # A series with gaps (days without a value) gets small markers so isolated values are not lost.
+    gaps = any(v is None or v != v for v in series)
+    fig.add_scatter(y=list(series), mode="lines+markers" if gaps else "lines", line={"color": color, "width": 2},
+                    marker={"size": 3, "color": color}, hoverinfo="skip")
+    fig.update_layout(height=height, margin={"l": 0, "r": 0, "t": 6, "b": 4}, showlegend=False,
                       paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                       xaxis={"visible": False}, yaxis={"visible": False})
     return fig
@@ -63,9 +83,13 @@ def kpi_card(key, label, value, change_text, series=None, reference=None, color=
             f'<div class="obs-kpi-change">{html.escape(change_text)}</div>',
             unsafe_allow_html=True,
         )
-        if series:
-            show_figure(sparkline(series, reference, color), f"spark-{key}")
-            st.markdown(f'<div class="obs-spark-tag">{html.escape(spark_label)}</div>', unsafe_allow_html=True)
+        if drawable(series):
+            ref = reference if drawable(reference) else None
+            with st.container(key=f"spark-box-{key}"):
+                show_figure(sparkline(series, ref, color), f"spark-{key}")
+        else:
+            st.markdown('<div class="obs-spark-empty"></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="obs-spark-tag">{html.escape(spark_label)}</div>', unsafe_allow_html=True)
 
 
 def empty_message():
@@ -73,8 +97,8 @@ def empty_message():
     st.markdown(f'<div class="obs-empty">{EMPTY_MESSAGE}</div>', unsafe_allow_html=True)
 
 
-def show_figure(fig, key, height=None):
-    """Show a plotly figure at container width, without the mode bar."""
+def show_figure(fig, key, height=None, config=None):
+    """Show a plotly figure at container width; `config` defaults to CHART_CONFIG (no mode bar)."""
     if height is not None:
         fig.update_layout(height=height)
-    st.plotly_chart(fig, width="stretch", theme=None, config=CHART_CONFIG, key=key)
+    st.plotly_chart(fig, width="stretch", theme=None, config=config or CHART_CONFIG, key=key)

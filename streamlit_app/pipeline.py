@@ -1,5 +1,6 @@
 """«Tubería»: how the data reach the panel (spec 021, FR-027 to FR-031). Only the period filter applies."""
 
+import datetime as dt
 import html
 from pathlib import Path
 
@@ -55,7 +56,7 @@ def _boxes(totals, fresh, period_label):
         ("Kafka", "Cola de mensajes: reparte cada evento.", OFFLINE),
         ("Consumidor", "Lee la cola, valida y guarda.", OFFLINE),
         ("PostgreSQL", "Guarda eventos y sus versiones.",
-         f"{_num(totals['events_ingested'])} eventos nuevos en {period_label} · "
+         f"{_num(totals['events_ingested'])} eventos cargados en la base en {period_label}, incluida la carga histórica · "
          f"{_num(totals['versions_total'])} versiones en total (sin fecha propia) · "
          f"{_num(totals['quarantine'])} en cuarentena"),
         ("Instantánea", "Copia pública de solo lectura.",
@@ -91,6 +92,14 @@ def _diagram(boxes):
 MONTHS = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 
 
+def _range_text(bounds):
+    """«14 oct – 12 nov 2026» from (start, exclusive end); the end shown is end - 1 day."""
+    start, end = (b.date() if isinstance(b, dt.datetime) else b for b in bounds)
+    last = end - dt.timedelta(days=1)
+    first = f"{start.day} {MONTHS[start.month - 1]}" + (f" {start.year}" if start.year != last.year else "")
+    return f"{first} – {last.day} {MONTHS[last.month - 1]} {last.year}"
+
+
 def _requests_chart(rows):
     fig = go.Figure()
     days = [r["day"] for r in rows]
@@ -100,8 +109,8 @@ def _requests_chart(rows):
     ticks = days[::step]
     fig.update_layout(barmode="stack", height=250, margin={"l": 0, "r": 0, "t": 40, "b": 0},
                       paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                      legend={"orientation": "h", "y": 1.14, "font": {"size": 16}}, font={"size": 16, "color": layout.TEXT},
-                      yaxis={"automargin": True, "rangemode": "tozero", "title": {"text": "consultas", "font": {"size": 16}}},
+                      legend={"orientation": "h", "y": 1.14, "font": {"size": 16}, "traceorder": "normal"}, font={"size": 16, "color": layout.TEXT},
+                      yaxis={"automargin": True, "rangemode": "tozero", "title": None},
                       xaxis={"automargin": True, "title": None, "tickvals": ticks, "ticktext": [f"{d.day} {MONTHS[d.month - 1]}" for d in ticks]})
     return fig
 
@@ -120,9 +129,11 @@ def render(ctx):
     layout.header(
         f"Tubería de datos · {label}",
         f"Cómo llegan los datos al panel · datos de la instantánea del {ref_time:%Y-%m-%d %H:%M} UTC · "
-        f"filtro: periodo · unidades: consultas, % y ms · sin duración: {kp['no_duration']}. "
+        f"filtro: periodo · periodo anterior: {_range_text(info['previous'])} · "
+        f"unidades: consultas, % y ms · sin duración: {kp['no_duration']}. "
         "El periodo reciente puede estar incompleto.",
-        legend=("periodo actual", "periodo anterior"))
+        legend=("periodo actual", "periodo anterior"),
+        short=f"{label} · filtro: periodo · El periodo reciente puede estar incompleto.")
 
     if not kp["has_requests"]:
         st.info(kp["no_requests_text"])
@@ -139,7 +150,10 @@ def render(ctx):
     st.markdown(
         '<div class="obs-decl">El panel lee una instantánea pública y no la base de datos, así que no depende '
         "de ninguna conexión y puede alojarse fuera. La instantánea se publica una vez al día; Kafka y el "
-        "consumidor solo existen dentro de la base, por eso no tienen cifras aquí.</div>", unsafe_allow_html=True)
+        "consumidor solo existen dentro de la base, por eso no tienen cifras aquí. La cifra de PostgreSQL cuenta "
+        "eventos por fecha de carga en la base y de cualquier magnitud; «Fenómeno» cuenta terremotos de magnitud 4 o "
+        "más por la fecha en que ocurrieron.</div>", unsafe_allow_html=True)
+    st.markdown('<div style="height:1rem"></div>', unsafe_allow_html=True)  # room before the next title (M15)
 
     left, right = st.columns([3, 2])
     with left:
@@ -158,3 +172,4 @@ def render(ctx):
             "- Se publica una vez al día")
         if fresh["stale"]:
             st.warning("Han pasado más de 7 días desde la generación: las cifras pueden estar desfasadas.")
+    st.markdown('<div style="height:1rem"></div>', unsafe_allow_html=True)

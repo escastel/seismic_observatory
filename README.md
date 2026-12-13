@@ -321,6 +321,12 @@ Qué contiene, cómo se ejecuta y el comprobador: [notebooks/README.md](notebook
 del cuaderno (periodo, magnitud de 4,0 a 9,0 y país o «En el mar (sin país)»). Es de solo lectura sobre la
 instantánea pública v2: ni credenciales ni conexión a la base. Ver [docs/snapshot.md](docs/snapshot.md).
 
+El panel está alojado en Streamlit Community Cloud, que duerme la aplicación tras unas 12 horas sin tráfico.
+Al despertarla tarda unos minutos: abre el enlace unos minutos antes de enseñarlo.
+«Fenómeno» y «Tubería» caben sin desplazarse en ventanas de 1920×950 o mayores; en portátiles (1536×730,
+1366×768) «Fenómeno» necesita desplazarse unos 330 px, y en tableta y móvil las páginas se leen apiladas
+(medidas en [docs/evidence/022/measures.md](docs/evidence/022/measures.md)).
+
 Kafka y PostgreSQL no se publican nunca por el túnel de ngrok.
 
 ## 5. Túnel para el panel publicado

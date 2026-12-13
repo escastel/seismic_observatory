@@ -209,3 +209,53 @@ def test_unknown_period_raises(data):
     frames, _ = data
     with pytest.raises(ValueError):
         panel_data.quality_kpis(frames, REF, "1999")
+
+
+# --- spec 022: "last-30d" ------------------------------------------------------------------------------
+
+def test_last_30d_period_info_has_previous_of_thirty_days_and_daily_step():
+    info = panel_data.period_info(REF, "last-30d")
+    assert info["kind"] == "recent"
+    assert (info["start"], info["end"]) == (dt.date(2026, 10, 21), dt.date(2026, 11, 20))
+    assert info["previous"] == (dt.date(2026, 9, 21), dt.date(2026, 10, 21))
+    assert (info["previous"][1] - info["previous"][0]).days == 30 == (info["end"] - info["start"]).days
+    assert info["year_ago"] == (dt.date(2025, 10, 21), dt.date(2025, 11, 20))
+    assert info["weekly"] is False
+    assert info["ref_label"] == "mismas fechas de 2025"
+
+
+def test_kinds_of_the_other_periods_keep_their_previous():
+    month = panel_data.period_info(REF, "2026-03")
+    assert month["kind"] == "month" and month["previous"] == (dt.date(2026, 2, 1), dt.date(2026, 3, 1))
+    year = panel_data.period_info(REF, "2025")
+    assert year["kind"] == "year" and year["previous"] == (dt.date(2024, 1, 1), dt.date(2025, 1, 1))
+
+
+def test_last_30d_kpis_nd_when_reference_is_zero(data):
+    frames, entries = data
+    items = panel_data.quality_kpis(frames, REF, "last-30d")
+    assert all(k["step"] == "día" and len(k["spark_current"]) == 30 for k in items)
+    assert kpi(items, "revised")["reference_period"] == (dt.date(2026, 9, 21), dt.date(2026, 10, 21))
+    assert kpi(items, "revised")["reference_kind"] == "periodo anterior"
+    negative = kpi(items, "negative_depth")
+    assert negative["reference"] == 0 and negative["change"] is None
+    # depth10 compares with the same dates one year before, where the snapshot has no events: ND as well
+    depth = kpi(items, "depth10")
+    assert depth["reference_period"] == (dt.date(2025, 10, 21), dt.date(2025, 11, 20))
+    assert depth["reference"] is None and depth["change"] is None
+    # the four real events of the sample that fall in the window are counted
+    inside = [r for r in between(real(entries), "event_time", dt.date(2026, 10, 21), dt.date(2026, 11, 20))
+              if r["source"] == "usgs_feed" and r["magnitude"]]
+    assert len(inside) == 1  # us0004 only: us0001 and us0002 are on the day of the reference time
+
+
+def test_last_30d_pipeline_kpis_have_no_change_with_zero_reference(data):
+    frames, entries = data
+    result = panel_data.pipeline_kpis(frames, REF, "last-30d")
+    window = (dt.date(2026, 10, 21), dt.date(2026, 11, 20))
+    reqs = [r for r in between(rows(entries, "extraction"), "requested_at", *window) if r["purpose"] != "replay_selection"]
+    got = {k["key"]: k for k in result["kpis"]}
+    assert got["requests"]["current"] == len(reqs) > 0
+    assert got["requests"]["reference_period"] == (dt.date(2026, 9, 21), dt.date(2026, 10, 21))
+    assert all(got[k]["reference"] in (0, None) and got[k]["change"] is None for k in got)
+    assert all(len(got[k]["spark_current"]) == 30 for k in got)

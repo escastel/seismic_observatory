@@ -1,0 +1,15 @@
+# tests/unit en seismic_observatory-tests:latest, --network none, repositorio en solo lectura
+........................................................................ [ 14%]
+........................................................................ [ 28%]
+...............................ss....................................... [ 43%]
+........................................................................ [ 57%]
+........................................................................ [ 72%]
+........................................................................ [ 86%]
+.................................................................        [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/unit/test_delivery_page.py:174: could not import 'sqlalchemy': No module named 'sqlalchemy'
+SKIPPED [1] tests/unit/test_delivery_page.py:189: could not import 'sqlalchemy': No module named 'sqlalchemy'
+495 passed, 2 skipped in 19.78s
+
+# Las 2 omitidas (make_engine y la sonda de escritura de delivery.py) necesitan SQLAlchemy, que esta imagen no trae;
+# la imagen de Jupyter lo trae pero no tiene pytest. Ese código no cambia en la spec 022.

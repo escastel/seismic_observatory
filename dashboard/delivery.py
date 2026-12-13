@@ -20,6 +20,7 @@ MAG_LO, MAG_HI = 4.0, 9.0
 FIRST_YEAR = 2025
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 SEA_INDEX = -1
+RECENT_ID, RECENT_DAYS = "last-30d", 30  # opening period of the panel and the notebook (spec 022)
 
 MONTHS_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
              "octubre", "noviembre", "diciembre"]
@@ -47,36 +48,51 @@ def _next_month(year, month):
     return (year + 1, 1) if month == 12 else (year, month + 1)
 
 
+def _previous_year_label(label):
+    """The label with its first four-digit year minus one ("noviembre de 2026" -> "noviembre de 2025")."""
+    for i in range(len(label) - 3):
+        chunk = label[i:i + 4]
+        if chunk.isdigit() and chunk.isascii():
+            return label[:i] + str(int(chunk) - 1) + label[i + 4:]
+    return label
+
+
+def _item(period_id, kind, label, start, end, ref_label=None):
+    return {"id": period_id, "kind": kind, "label": label,
+            "ref_label": ref_label if ref_label is not None else _previous_year_label(label),
+            "start": start.isoformat(), "end": end.isoformat()}
+
+
 def periods(reference_time):
-    """Selectable periods: each complete UTC month since 2025-01, each complete year since 2025 and
-    the current year to date (ending at the last complete UTC day). Intervals are [start, end)."""
+    """Selectable periods: the last RECENT_DAYS complete UTC days (first, the default), each complete UTC
+    month since 2025-01, each complete year since 2025 and the current year to date (ending at the last
+    complete UTC day). Intervals are [start, end); every item has id, kind, label, ref_label, start, end."""
     ref = _utc(reference_time)
-    items = []
+    today = ref.replace(hour=0, minute=0, second=0, microsecond=0)
+    last_day = today - dt.timedelta(days=1)
+    recent_start = today - dt.timedelta(days=RECENT_DAYS)
+    items = [_item(RECENT_ID, "recent",
+                   f"Últimos {RECENT_DAYS} días (hasta el {last_day.day} {MONTHS_ES_SHORT[last_day.month - 1]})",
+                   recent_start, today, ref_label=f"mismas fechas de {recent_start.year - 1}")]
     year, month = FIRST_YEAR, 1
     while _next_month(year, month) <= (ref.year, ref.month):
         ny, nm = _next_month(year, month)
-        items.append({"id": f"{year:04d}-{month:02d}", "label": f"{MONTHS_ES[month - 1]} de {year}",
-                      "start": _month_start(year, month).isoformat(), "end": _month_start(ny, nm).isoformat()})
+        items.append(_item(f"{year:04d}-{month:02d}", "month", f"{MONTHS_ES[month - 1]} de {year}",
+                           _month_start(year, month), _month_start(ny, nm)))
         year, month = ny, nm
     for y in range(FIRST_YEAR, ref.year):
-        items.append({"id": str(y), "label": str(y), "start": _month_start(y, 1).isoformat(),
-                      "end": _month_start(y + 1, 1).isoformat()})
-    today = ref.replace(hour=0, minute=0, second=0, microsecond=0)
+        items.append(_item(str(y), "year", str(y), _month_start(y, 1), _month_start(y + 1, 1)))
     start = _month_start(ref.year, 1)
     if today > start:
-        last_day = today - dt.timedelta(days=1)
-        items.append({"id": f"{ref.year}-ytd",
-                      "label": f"{ref.year} hasta el {last_day.day} {MONTHS_ES_SHORT[last_day.month - 1]}",
-                      "start": start.isoformat(), "end": today.isoformat()})
+        items.append(_item(f"{ref.year}-ytd", "ytd",
+                           f"{ref.year} hasta el {last_day.day} {MONTHS_ES_SHORT[last_day.month - 1]}", start, today))
     return items
 
 
 def default_filters(reference_time):
-    """The filters on opening: the last complete month (the year to date if there is none yet)."""
-    items = periods(reference_time)
-    months = [p for p in items if len(p["id"]) == 7 and p["id"][4] == "-" and p["id"][5:].isdigit()]
-    chosen = months[-1] if months else items[-1]
-    return {"period": chosen["id"], "mag_lo": MAG_LO, "mag_hi": MAG_HI, "area": "all"}
+    """The filters on opening: the last RECENT_DAYS complete UTC days (spec 022; before, the last month)."""
+    del reference_time  # the recent period always exists
+    return {"period": RECENT_ID, "mag_lo": MAG_LO, "mag_hi": MAG_HI, "area": "all"}
 
 
 def _sort_key(name):
