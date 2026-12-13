@@ -38,7 +38,8 @@ APP = ROOT / "streamlit_app" / "app.py"
 UTC = timezone.utc
 REFERENCE = datetime.fromisoformat(support.REFERENCE_TIME)
 PAGES = {"phenomenon": "Fenómeno", "quality": "Calidad del dato", "pipeline": "Tubería"}
-NOT_APPLICABLE = "No aplica en esta página"
+NOT_APPLICABLE = "Magnitud y país solo se aplican en «Fenómeno»; se conservan al volver."
+LOADING = "Preparando el panel: descargando y comprobando la instantánea de datos (puede tardar hasta un minuto la primera vez)…"
 FORBIDDEN = ("SELECT", "event_current", "core.", "snap.", "/repo", "/tmp", "Traceback", "dashboard.sql", "psycopg")
 DB_VARIABLES = ("DB_HOST", "DB_PORT", "POSTGRES_DB", "DB_READER_PASSWORD", "POSTGRES_USER", "POSTGRES_PASSWORD")
 EVENT_IDS = [row[0] for row in support.SAMPLE_ROWS["event_current"]]
@@ -53,7 +54,7 @@ COMBINATIONS = [
 EMPTY = [
     ("2026-03", (6.0, 9.0), "PT"),    # nothing in either period
     ("2026-03", (4.0, 9.0), "PT"),    # nothing now, one event in the reference (5.1)
-    ("2026-10", (4.0, 9.0), "all"),   # the default: no event in October 2026
+    ("2026-10", (4.0, 9.0), "all"),   # no event in October 2026
 ]
 
 
@@ -73,7 +74,10 @@ def _csv_events(archive):
 
 def _period_bounds(period_id):
     """[start, end) of a period and of the same dates one year earlier, from the period id alone."""
-    if period_id.endswith("-ytd"):
+    if period_id == "last-30d":
+        end = REFERENCE.replace(hour=0, minute=0)
+        start = end - timedelta(days=30)
+    elif period_id.endswith("-ytd"):
         year = int(period_id[:4])
         start, end = datetime(year, 1, 1, tzinfo=UTC), REFERENCE.replace(hour=0, minute=0)
     elif len(period_id) == 4:
@@ -298,10 +302,10 @@ def test_three_pages_and_phenomenon_is_the_default(app):
 
 def test_default_figures_match_aggregate_and_the_recount(app, payload, csv_events):
     default = payload["default"]
-    assert app.session_state["period"] == default["period"] == "2026-10"
+    assert app.session_state["period"] == default["period"] == "last-30d"
     assert app.session_state["mag_range"] == (4.0, 9.0) and app.session_state["area"] == "all"
-    _, cur, _ = check_kpis(app, payload, csv_events, "2026-10", (4.0, 9.0), "all")
-    assert cur["events"] == 0  # October 2026 has no M >= 4 event in the synthetic data
+    _, cur, _ = check_kpis(app, payload, csv_events, "last-30d", (4.0, 9.0), "all")
+    assert cur["events"] == 1  # the M 5.8 of 18 Nov is the only M >= 4 event of 21 Oct - 19 Nov
     assert not app.exception
 
 
@@ -361,7 +365,7 @@ def test_a_combination_without_events_shows_zero_and_nd_without_exception(app, p
 
 
 def test_no_event_id_in_the_page_in_any_state(app):
-    for period, mag, area in [("2026-10", (4.0, 9.0), "all")] + COMBINATIONS + EMPTY:
+    for period, mag, area in [("last-30d", (4.0, 9.0), "all")] + COMBINATIONS + EMPTY:
         apply(app, period, mag, area)
         assert_clean(app)
     for page in ("quality", "pipeline"):
@@ -380,7 +384,7 @@ def test_clear_filters_restores_the_defaults(app, payload, csv_events):
     assert slider(app).value == (4.0, 9.0)  # a fresh slider is drawn, not only the stored value
     assert app.session_state["period"] == payload["default"]["period"]
     assert app.session_state["mag_range"] == (4.0, 9.0) and app.session_state["area"] == "all"
-    check_kpis(app, payload, csv_events, "2026-10", (4.0, 9.0), "all")
+    check_kpis(app, payload, csv_events, "last-30d", (4.0, 9.0), "all")
     assert app.sidebar.button[0].label == "Quitar filtros"
 
 
@@ -397,17 +401,19 @@ def test_filters_survive_the_page_change(app, payload, csv_events):
 
 
 @pytest.mark.parametrize("page", ["quality", "pipeline"])
-def test_not_applicable_filters_are_disabled_with_a_note(app, page):
+def test_not_applicable_filters_have_one_note_and_keep_their_values(app, page):
     apply(app, "2026-03", (4.0, 5.0), "ES")
     go(app, page)
-    assert slider(app).disabled is True
-    assert app.sidebar.selectbox(key="area").disabled is True
+    # one note for magnitude and country together (they are hidden with CSS, not repeated per widget)
+    assert len(captions(app, NOT_APPLICABLE)) == 1
     assert app.sidebar.selectbox(key="period").disabled is False
-    assert len(captions(app, NOT_APPLICABLE)) == 2  # magnitude and country; the period applies
     assert "marzo de 2026" in all_text(app)  # the period filter does reach the page
+    assert app.session_state["mag_range"] == (4.0, 5.0) and app.session_state["area"] == "ES"
     go(app, "phenomenon")
     assert len(captions(app, NOT_APPLICABLE)) == 0
-    assert slider(app).disabled is False
+    assert slider(app).value == (4.0, 5.0) and slider(app).disabled is False
+    assert app.sidebar.selectbox(key="area").value == "ES"
+    assert app.sidebar.selectbox(key="area").disabled is False
 
 
 def test_quality_and_pipeline_follow_the_period_and_pipeline_has_no_kafka_figures(app):
@@ -471,3 +477,120 @@ def test_unreachable_snapshot_shows_the_download_error_in_spanish(monkeypatch, w
         "No se ha podido descargar la instantánea de datos. Vuelve a intentarlo en unos minutos."]
     assert "does-not-exist" not in str(at.error[0].value) and "file:" not in str(at.error[0].value)
     assert len(at.get("plotly_chart")) == 0
+
+
+# --- spec 022: 30-day default, sparkline rule, labels, declarations, short line -----------------
+
+LAST_30D_PREVIOUS = "21 sep – 20 oct 2026"  # [2026-09-21, 2026-10-21) for the reference time of the synthetic snapshot
+
+
+def test_opens_on_the_last_30_days_on_every_page(app, payload):
+    first = payload["periods"][0]
+    assert first["id"] == "last-30d" and first["kind"] == "recent"
+    assert first["label"] == "Últimos 30 días (hasta el 19 nov)" and first["ref_label"] == "mismas fechas de 2025"
+    assert payload["default"]["period"] == "last-30d" and app.session_state["period"] == "last-30d"
+    assert app.sidebar.selectbox(key="period").value == "last-30d"
+    assert app.sidebar.selectbox(key="period").options[0] == first["label"]
+    assert "en mismas fechas de 2025" in kpis(app)["Terremotos"][1]
+    for page in ("quality", "pipeline"):
+        go(app, page)
+        assert app.session_state["period"] == "last-30d"
+        assert "Últimos 30 días (hasta el 19 nov)" in all_text(app)
+
+
+def test_clear_filters_returns_to_the_last_30_days(app):
+    apply(app, "2026-03")
+    app.sidebar.button[0].click().run()
+    assert not app.exception and app.session_state["period"] == "last-30d"
+
+
+def test_sparkline_needs_five_points_with_value():
+    from streamlit_app import layout  # noqa: PLC0415
+
+    nan = float("nan")
+    assert layout.MIN_SPARK_POINTS == 5
+    assert not layout.drawable(None) and not layout.drawable([])
+    assert not layout.drawable([1, 2, 3, 4])
+    assert not layout.drawable([1, None, 2, nan, 3, 4])  # only four with a value
+    assert layout.drawable([1, 2, 3, 4, 5])
+    assert layout.drawable([1, None, 2, nan, 3, 4, 5])
+
+
+def _card_script():
+    import streamlit as st  # noqa: PLC0415
+
+    from streamlit_app import layout  # noqa: PLC0415
+
+    layout.kpi_card("four", "Cuatro", "4", "ND", [1, 2, 3, 4], [1, 2, 3, 4])
+    layout.kpi_card("five", "Cinco", "5", "ND", [1, 2, 3, 4, 5], [1, 2])
+    st.markdown("fin")
+
+
+def test_kpi_card_draws_the_figure_only_from_five_points(monkeypatch, workdir):
+    monkeypatch.syspath_prepend(str(ROOT))
+    at = AppTest.from_function(_card_script, default_timeout=60).run()
+    assert not at.exception
+    ids = [c.proto.id for c in at.get("plotly_chart")]
+    assert len(ids) == 1 and "spark-five" in ids[0] and not any("spark-four" in i for i in ids)
+    assert sum("obs-spark-empty" in str(m.value) for m in at.markdown) == 1  # the 4-point card keeps its gap
+    assert sum("obs-spark-tag" in str(m.value) for m in at.markdown) == 2
+
+
+def test_pipeline_cards_draw_sparklines_with_thirty_daily_points(app):
+    go(app, "pipeline")
+    ids = [c.proto.id for c in app.get("plotly_chart")]
+    assert any("spark-pipe-requests" in i for i in ids)
+
+
+def test_clarified_labels_of_quality_and_pipeline(app):
+    go(app, "quality")
+    shown = kpis(app)
+    assert set(shown) == {"Profundidad = 10 km (M ≥ 4)", "Eventos revisados (feed)",
+                          "Profundidad negativa (feed, periodo)", "En cuarentena"}
+    assert "toda la instantánea" in all_text(app)  # the profile table subtitle
+    go(app, "pipeline")
+    shown = kpis(app)
+    assert set(shown) == {"Consultas a USGS", "Correctas (%)", "Duración media (ms)", "Con reintento"}
+    text = all_text(app)
+    assert "eventos cargados en la base en" in text and "incluida la carga histórica" in text
+    assert "cuenta eventos por fecha de carga en la base" in text  # why it differs from «Fenómeno»
+
+
+@pytest.mark.parametrize("page", ["quality", "pipeline"])
+def test_declaration_gives_the_dates_of_the_previous_period(app, page):
+    go(app, page)
+    assert f"periodo anterior: {LAST_30D_PREVIOUS}" in all_text(app)
+    apply(app, "2026-03")
+    assert "periodo anterior: 1 feb – 28 feb 2026" in all_text(app)
+    assert "periodo anterior: 21 sep" not in all_text(app)
+
+
+def test_short_line_and_collapsed_explanation_on_every_page(app):
+    notice = "El periodo reciente puede estar incompleto."
+    for page in ("phenomenon", "quality", "pipeline"):
+        go(app, page)
+        short = [str(m.value) for m in app.markdown if 'class="obs-lines-short"' in str(m.value)]
+        assert len(short) == 1, page
+        assert "Últimos 30 días" in short[0] and notice in short[0], page
+        assert "filtro: periodo" in short[0] or "magnitud" in short[0], page
+        folded = [e for e in app.expander if e.label == "Qué muestra y cómo se calcula"]
+        assert len(folded) == 1 and folded[0].proto.expanded is False, page
+    go(app, "phenomenon")
+    short = next(str(m.value) for m in app.markdown if 'class="obs-lines-short"' in str(m.value))
+    assert "magnitud ≥ 4,0" in short and "Todo el mundo" in short
+
+
+def test_magnitude_and_country_are_kept_when_visiting_the_other_pages(app):
+    apply(app, "2026-03", (5.0, 9.0), "PT")
+    go(app, "quality")
+    go(app, "pipeline")
+    go(app, "phenomenon")
+    assert slider(app).value == (5.0, 9.0) and app.sidebar.selectbox(key="area").value == "PT"
+    assert app.session_state["mag_range"] == (5.0, 9.0) and app.session_state["area"] == "PT"
+
+
+def test_loading_message_is_defined_and_the_first_run_shows_no_error(monkeypatch, workdir, snapshot_dir):
+    assert LOADING in APP.read_text(encoding="utf-8")
+    at = start(monkeypatch, snapshot_dir)
+    assert not at.exception and len(at.error) == 0 and len(at.code) == 0
+    assert "Traceback" not in all_text(at)

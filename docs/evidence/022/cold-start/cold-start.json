@@ -1,0 +1,27 @@
+[
+  {
+    "s": 1,
+    "ms": 2433,
+    "text": "Skip to main content\nStop",
+    "exc": 0,
+    "err": 0
+  },
+  {
+    "s": 2,
+    "ms": 3478,
+    "text": "Skip to main content\nStop\n\nPreparando el panel: descargando y comprobando la instantánea de datos (puede tardar hasta un minuto la primera vez)…",
+    "exc": 0,
+    "err": 0
+  },
+  {
+    "s": 4,
+    "ms": 5539,
+    "text": "Skip to main content\nStop\n\nPreparando el panel: descargando y comprobando la instantánea de datos (puede tardar hasta un minuto la primera vez)…",
+    "exc": 0,
+    "err": 0
+  },
+  {
+    "loadedMs": 17030,
+    "exc": 0
+  }
+]

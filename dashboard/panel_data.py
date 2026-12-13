@@ -97,11 +97,15 @@ def period_info(reference_time, period_id):
         raise ValueError(f"Periodo desconocido: {period_id}")
     item = found[0]
     start, end = _day(item["start"]), _day(item["end"])
-    if len(period_id) == 7:  # a month: the month before
+    kind = item.get("kind", "month" if len(period_id) == 7 else "year")
+    if kind == "recent":  # the same number of days just before
+        previous = (start - (end - start), start)
+    elif kind == "month":  # the month before
         previous = ((start - dt.timedelta(days=1)).replace(day=1), start)
     else:  # a year or the year to date: the whole year before
         previous = (dt.date(start.year - 1, 1, 1), dt.date(start.year, 1, 1))
-    return {"id": period_id, "label": item["label"], "start": start, "end": end,
+    return {"id": period_id, "kind": kind, "label": item["label"], "ref_label": item.get("ref_label", item["label"]),
+            "start": start, "end": end,
             "year_ago": (_years_ago(start), _years_ago(end)), "previous": previous,
             "weekly": (end - start).days > WEEKLY_AFTER_DAYS}
 

@@ -1,7 +1,13 @@
 /* Compact, large-font look of the panel (spec 021, R7). */
 /* The header stays (it holds the button that reopens a folded sidebar) but is transparent and lets clicks through. */
 header[data-testid="stHeader"] { background: transparent; pointer-events: none; }
-[data-testid="stExpandSidebarButton"] { pointer-events: auto; }
+[data-testid="stExpandSidebarButton"] { pointer-events: auto; background: #fff; border: 1px solid #d5d9df;
+  border-radius: 8px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+/* on wide screens the sidebar is always open: no fold button, and the reopen button leaves room above the content */
+@media (min-width: 1025px) { [data-testid="stSidebarCollapseButton"] { display: none; } }
+[data-testid="stAppViewContainer"]:has([data-testid="stExpandSidebarButton"]) .block-container { padding-top: 3.9rem; }
+/* below 1025 px the header is an opaque band: content scrolls under it, never under the bare button */
+@media (max-width: 1024px) { header[data-testid="stHeader"] { background: #fff; border-bottom: 1px solid #eceef1; } }
 [data-testid="stToolbarActions"], [data-testid="stMainMenu"], [data-testid="stAppDeployButton"],
 [data-testid="stDecoration"] { display: none; }
 .block-container { padding: 0.3rem 1.6rem 0.2rem 1.6rem; max-width: 100%; }
@@ -19,7 +25,12 @@ html, body, [data-testid="stAppViewContainer"], .stMarkdown p, label, .stCaption
 .obs-kpi-label { font-size: 1.1rem; font-weight: 600; color: #3a3f47; }
 .obs-kpi-value { font-size: 3rem; font-weight: 700; line-height: 1.1; }
 .obs-kpi-change { font-size: 1rem; color: #6b7280; }
-.obs-spark-tag { font-size: 0.85rem; color: #6b7280; text-align: right; margin-top: -0.4rem; }
+.obs-spark-tag { font-size: 0.85rem; color: #6b7280; text-align: right; margin: 0; }
+.obs-spark-empty { height: 46px; }
+[class*="st-key-spark-box-"] { margin-top: 0.35rem; overflow: hidden; }
+.st-key-obs-na-filters { display: none; }
+.obs-lines-short { font-size: 1rem; color: #6b7280; margin: 0.35rem 0 0.4rem 0; }
+.st-key-obs-lines-narrow { display: none; }
 [class*="st-key-kpi-"] { padding: 0.3rem 0.6rem; border: 0; box-shadow: none; }
 
 h2, h3, .obs-chart-title { font-size: 1.3rem; font-weight: 600; }
@@ -38,6 +49,9 @@ section[data-testid="stSidebar"] { min-width: 17rem; }
 }
 /* up to 640 px: one column; Streamlit folds the sidebar by itself */
 @media (max-width: 640px) {
+  .obs-lines-wide { display: none; }
+  .st-key-obs-lines-narrow { display: block; }
+  h1.obs-title, .stMarkdown h1.obs-title { font-size: 1.6rem !important; line-height: 1.2; }
   [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { min-width: 100%; flex: 1 1 100%; }
   html, body, [data-testid="stAppViewContainer"], .stMarkdown p, label { font-size: 14px; }
   .block-container { padding: 0.5rem 0.8rem; }

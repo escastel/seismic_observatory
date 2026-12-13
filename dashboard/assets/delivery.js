@@ -414,7 +414,7 @@
       pending = [];
       var a = agg().aggregate(payload, state);
       var period = payload.periods.filter(function (p) { return p.id === state.period; })[0];
-      var ref = refLabel(period.label);
+      var ref = period.ref_label || refLabel(period.label); // ref_label since spec 022
       var n = a.kpis.current[0];
 
       title.textContent =

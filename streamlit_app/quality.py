@@ -62,6 +62,19 @@ def _has_values(series):
     return bool(series) and any(v is not None and v == v and v != 0 for v in series)
 
 
+def _plot_series(series):
+    """The series when it has non-zero values and enough points (layout.drawable), else None."""
+    return series if _has_values(series) and layout.drawable(series) else None
+
+
+def _range_text(bounds):
+    """«14 oct – 12 nov 2026» from (start, exclusive end); the end shown is end - 1 day."""
+    start, end = (b.date() if isinstance(b, dt.datetime) else b for b in bounds)
+    last = end - dt.timedelta(days=1)
+    first = f"{start.day} {MONTHS[start.month - 1]}" + (f" {start.year}" if start.year != last.year else "")
+    return f"{first} – {last.day} {MONTHS[last.month - 1]} {last.year}"
+
+
 # --- texts ---------------------------------------------------------------------------------------
 
 def _incomplete_note(info, reference_time):
@@ -85,7 +98,8 @@ def _declaration(info, prof, reference_time):
     return (
         f"{_num(totals.get('events', 0))} eventos y {_num(totals.get('versions', 0))} versiones en la instantánea · "
         "se analiza antes de limpiar: tipos, ausentes, rangos y duplicados · "
-        f"filtro: periodo ({info['label']}) · unidades: eventos y % · "
+        f"filtro: periodo ({info['label']}) · periodo anterior: {_range_text(info['previous'])} · "
+        f"año anterior: {_range_text(info['year_ago'])} · unidades: eventos y % · "
         f"sin magnitud: {_num(totals.get('no_magnitude', 0))}, sin profundidad: {_num(depth_missing)}. "
         "El periodo reciente puede estar incompleto"
     )
@@ -200,7 +214,7 @@ def _anomaly(r, totals):
         neg, flagged = int(totals.get("negative_depth", 0)), int(totals.get("negative_depth_flagged", 0))
         d10 = int(totals.get("depth10", n - neg))
         return (f"{_num(neg)} negativas ({_num(flagged)} marcadas) \u00b7 {_num(d10)} de 10 km "
-                f"(de {_num(r['total'])})")
+                f"(de {_num(r['total'])}) (toda la instantánea)")
     rest = r["anomaly_text"].split(" ", 1)[1] if " " in r["anomaly_text"] else ""
     return f"{_num(n)} {rest} (de {_num(r['total'])})"
 
@@ -239,15 +253,17 @@ def render(ctx):
     frames = _frames(ctx.engine, ctx.fingerprint)
     prof = panel_data.profile(frames)
 
-    layout.header(f"Calidad del dato · {info['label']}", _declaration(info, prof, reference_time))
+    short = f"{info['label']} · filtro: periodo · El periodo reciente puede estar incompleto."
+    layout.header(f"Calidad del dato · {info['label']}", _declaration(info, prof, reference_time), short=short)
 
     # Row 1: four KPI.
     kpis = panel_data.quality_kpis(frames, reference_time, period_id)
     for col, kpi in zip(st.columns(4), kpis):
         with col:
-            series = kpi["spark_current"] if _has_values(kpi["spark_current"]) else None
-            ref = kpi["spark_reference"] if _has_values(kpi["spark_reference"]) else None
-            layout.kpi_card(kpi["key"], kpi["label"], _kpi_value(kpi), _kpi_change(kpi, info["label"]),
+            series = _plot_series(kpi["spark_current"])
+            ref = _plot_series(kpi["spark_reference"])
+            label = "Profundidad negativa (feed, periodo)" if kpi["key"] == "negative_depth" else kpi["label"]
+            layout.kpi_card(kpi["key"], label, _kpi_value(kpi), _kpi_change(kpi, info["label"]),
                             series, ref, spark_label=f"por {kpi['step']}")
 
     # Row 2: weekly 10 km line and magnitude types.

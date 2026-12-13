@@ -1,0 +1,3 @@
+# bash tests/dashboard/run_app_tests.sh (suite completa del panel, imagen observatory-panel-tests:clean, sin red)
+.......................................................................  [100%]
+71 passed in 73.15s (0:01:13)

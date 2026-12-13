@@ -108,7 +108,7 @@ def _run_node(payload, filters):
 
 
 def _combinations(payload):
-    """The nine combinations of the contract, built from the payload itself."""
+    """The twelve combinations of the contract, built from the payload itself."""
     ids = [p["id"] for p in payload["periods"]]
     default = payload["default"]
     year = next(i for i in ids if i == "2025")
@@ -135,6 +135,9 @@ def _combinations(payload):
         "top country": f(year, area=top_country),
         "sea": f(year, area="sea"),
         "no events": f(default["period"], area=empty),
+        "last 30 days": f("last-30d"),
+        "last 30 days sea": f("last-30d", area="sea"),
+        "last 30 days M6+": f("last-30d", mag_lo=6.0, mag_hi=9.0),
     }
 
 
@@ -181,7 +184,7 @@ def _synthetic_events():
 def test_synthetic_payload_matches_javascript():
     payload = delivery.pack(_synthetic_events(), REFERENCE, "test")
     combos = _check(payload)
-    assert len(combos) == 9
+    assert len(combos) == 12
     # The comparison is only worth something if the combinations are not all empty.
     assert agg.aggregate(payload, combos["year 2025"])["kpis"]["current"][0] > 100
     assert agg.aggregate(payload, combos["no events"])["kpis"]["current"][0] == 0
@@ -223,4 +226,37 @@ def test_real_snapshot_matches_javascript():
     events["event_time"] = pd.to_datetime(events["event_time"], format="ISO8601", utc=True)
     payload = delivery.pack(events, reference, "snapshot")
     combos = _check(payload)
-    assert len(combos) == 9
+    assert len(combos) == 12
+
+
+def test_default_period_is_last_30_days_and_listed_first():
+    payload = delivery.pack(_synthetic_events(), REFERENCE, "test")
+    assert payload["default"]["period"] == "last-30d"
+    first = payload["periods"][0]
+    assert first["id"] == "last-30d" and first["kind"] == "recent"
+    pb = agg.period_bounds(payload, "last-30d")
+    assert (pb["end"] - pb["start"]) == 30 * 86400
+    # the reference is the same dates one year before
+    assert pb["rend"] - pb["rstart"] == 30 * 86400
+    assert agg.aggregate(payload, payload["default"])["kpis"]["current"][0] > 0
+
+
+def test_nd_when_reference_has_no_events_with_the_chosen_filters():
+    payload = delivery.pack(_synthetic_events(), REFERENCE, "test")
+    wide = {"period": "last-30d", "mag_lo": 4.0, "mag_hi": 9.0}
+    found = None
+    for area in [c[0] for c in payload["countries"]] + ["sea"]:
+        for lo, hi in ((4.0, 9.0), (6.0, 9.0), (8.0, 9.0)):
+            k = agg.aggregate(payload, {**wide, "mag_lo": lo, "mag_hi": hi, "area": area})["kpis"]
+            if k["current"][0] > 0 and k["previous"][0] == 0:
+                found = k
+                break
+        if found:
+            break
+    if found is None:  # every filter has reference events: an impossible window for the reference instead
+        k = agg.aggregate(payload, {**wide, "mag_lo": 9.0, "mag_hi": 9.0, "area": "ZZ"})["kpis"]
+        assert k["current"][0] == 0 and k["previous"][0] == 0
+        found = k
+    names = found["kpi"]
+    i = names.index("events")
+    assert found["change"][i] is None and found["change_display"][i] == "ND"

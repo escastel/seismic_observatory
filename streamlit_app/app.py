@@ -84,7 +84,7 @@ def get_engine():
     base = snapshot.base_url()
     sha = _current_sha(base)
     try:
-        with st.spinner("Cargando la instantánea…"):
+        with st.spinner("Preparando el panel: descargando y comprobando la instantánea de datos (puede tardar hasta un minuto la primera vez)…"):
             return _load_engine(base, sha), sha
     except (snapshot.SnapshotError, engine_module.EngineError) as exc:
         if _ENGINES.get(base) is not None:
@@ -182,25 +182,25 @@ def _area_label(value, names):
 
 def sidebar_filters(payload, reference_time, applies):
     """Draw the filters; every widget is always drawn (so its value survives page changes) and the
-    ones that do not apply are disabled with a note. Returns the filters dict."""
+    ones that do not apply are hidden with CSS and replaced by one note. Returns the filters dict."""
     names = dict(payload["countries"])
     labels = {p["id"]: p["label"] for p in payload["periods"]}
     with st.sidebar:
         st.subheader("Filtros")
         st.selectbox("Periodo (UTC)", list(labels), key="period", format_func=labels.get,
                      disabled=not applies["period"])
-        if not applies["period"]:
-            st.caption(layout.NOT_APPLICABLE)
         # A range select_slider needs value=(lo, hi): without it Streamlit 1.68 treats it as a single value
         # and drops the range the browser sends. Its own key avoids setting a widget value twice.
-        st.select_slider("Magnitud", options=_mag_options(), value=tuple(st.session_state["mag_range"]),
-                         key=_mag_widget_key(), on_change=_on_magnitude,
-                         format_func=lambda v: f"{v:.1f}".replace(".", ","), disabled=not applies["mag_range"])
-        if not applies["mag_range"]:
-            st.caption(layout.NOT_APPLICABLE)
-        st.selectbox("País o mar", _area_options(payload), key="area",
-                     format_func=lambda v: _area_label(v, names), disabled=not applies["area"])
-        if not applies["area"]:
+        # Where magnitude and area do not apply they are drawn inside a CSS-hidden container so their
+        # values survive page changes.
+        hidden = not (applies["mag_range"] and applies["area"])
+        with st.container(key="obs-na-filters") if hidden else st.container():
+            st.select_slider("Magnitud", options=_mag_options(), value=tuple(st.session_state["mag_range"]),
+                             key=_mag_widget_key(), on_change=_on_magnitude,
+                             format_func=lambda v: f"{v:.1f}".replace(".", ","))
+            st.selectbox("País o mar", _area_options(payload), key="area",
+                         format_func=lambda v: _area_label(v, names))
+        if hidden:
             st.caption(layout.NOT_APPLICABLE)
         st.button("Quitar filtros", on_click=_clear_filters, args=(_defaults(payload),))
         st.caption(f"Datos: instantánea del {reference_time.strftime('%Y-%m-%d %H:%M')} UTC. Fuente: {SOURCES}.")
