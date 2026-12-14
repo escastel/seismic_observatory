@@ -43,7 +43,7 @@ Todo se ha comprobado en local, el 2026-12-13 y el 2026-12-14, con Windows 11, D
 
 ## Cambio intencionado del cuaderno
 
-`dashboard/delivery.py` añade el periodo `last-30d` (primero de la lista, con `kind` y `ref_label`) y lo hace el periodo de apertura, así que el cuaderno de entrega también abre en «Últimos 30 días». `delivery.js` usa `ref_label` para el rótulo de la referencia y mantiene el respaldo para los HTML ya exportados. La salida versionada de `notebooks/dashboard.ipynb` y `notebook-html/` sigue siendo la de antes hasta que la autora vuelva a ejecutar el cuaderno contra la base en uso.
+`dashboard/delivery.py` añade el periodo `last-30d` (primero de la lista, con `kind` y `ref_label`) y lo hace el periodo de apertura, así que el cuaderno de entrega también abre en «Últimos 30 días». `delivery.js` usa `ref_label` para el rótulo de la referencia y mantiene el respaldo para los HTML ya exportados. Tras el arreglo del contraste pandas/SQL (PR #34), la autora volvió a ejecutar el cuaderno contra la base en uso y publicó la salida en el PR #35: [delivery-run.md](delivery-run.md).
 
 ## Pendiente de la autora
 
@@ -53,4 +53,4 @@ Todo se ha comprobado en local, el 2026-12-13 y el 2026-12-14, con Windows 11, D
    - El mapa mantiene la proporción y hacen efecto el zoom, el arrastre y «Reset axes».
    - En el móvil, el botón de filtros se ve sin tapar el título, la declaración sale plegada y el primer KPI arriba.
    - Al abrir en frío sale el mensaje de carga.
-3. Volver a ejecutar `notebooks/dashboard.ipynb` contra la base en uso (`deploy/publish_delivery.py`) para que su salida versionada abra en el periodo nuevo.
+3. ~~Volver a ejecutar `notebooks/dashboard.ipynb` contra la base en uso.~~ Hecho el 13-12-2026: [delivery-run.md](delivery-run.md).
