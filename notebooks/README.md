@@ -89,12 +89,12 @@ instantánea pública y ejecuta las mismas consultas SQL sobre una copia local d
 Declara de dónde salen los datos y su hora de referencia. Cómo se genera la instantánea:
 [docs/snapshot.md](../docs/snapshot.md).
 
-[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/escastel/seismic_observatory/blob/dashboard-colab-3/notebooks/dashboard.ipynb)
+[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/escastel/seismic_observatory/blob/dashboard-colab-4/notebooks/dashboard.ipynb)
 
-Enlace directo: <https://colab.research.google.com/github/escastel/seismic_observatory/blob/dashboard-colab-3/notebooks/dashboard.ipynb>
+Enlace directo: <https://colab.research.google.com/github/escastel/seismic_observatory/blob/dashboard-colab-4/notebooks/dashboard.ipynb>
 
 - **No necesita credenciales ni acceso a la base.** Hace falta una cuenta de Google propia y conexión a Internet.
-- El enlace funciona cuando existe la etiqueta `dashboard-colab-3`.
+- El enlace funciona cuando existe la etiqueta `dashboard-colab-4`.
 - La primera ejecución tarda un minuto largo. Ejecuta todas las celdas en orden.
 - Las cifras son las de la hora de referencia de la instantánea, que el cuaderno muestra; no son las de la
   base en vivo.
@@ -106,8 +106,9 @@ Enlace directo: <https://colab.research.google.com/github/escastel/seismic_obser
 - Desde la spec 022 el cuaderno ofrece el periodo «Últimos 30 días» y abre en él (cambio intencionado, igual
   que en el panel). La salida versionada ya es la de ese periodo: se ejecutó contra la base en uso el 13-12-2026
   (hora de referencia 23:51 UTC), ver [docs/evidence/022/delivery-run.md](../docs/evidence/022/delivery-run.md).
-- El botón «Abrir en Colab» apunta a la etiqueta `dashboard-colab-3`, anterior a la spec 022, que abre en el último
-  mes completo. Para el código actual: <https://colab.research.google.com/github/escastel/seismic_observatory/blob/main/notebooks/dashboard.ipynb>.
+- El botón «Abrir en Colab» usa la etiqueta `dashboard-colab-4`, que incluye la spec 022. El cuaderno clona el
+  código de esa misma etiqueta (`REPO_REF`), así que Colab abre también en «Últimos 30 días». Las etiquetas
+  anteriores (`dashboard-colab-1` a `-3`) se conservan y abren en el último mes completo.
 
 ## Comprobador automático
 

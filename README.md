@@ -312,10 +312,10 @@ bash deploy/export-delivery.sh --remote    # o sin --remote, para la base local
 py deploy/publish_delivery.py              # python3 en Linux; ver notebooks/README.md
 ```
 
-Insignia de Colab (la etiqueta `dashboard-colab-3` la crea la autora al publicar; hasta entonces el
+Insignia de Colab (la etiqueta `dashboard-colab-4` la crea la autora al publicar; hasta entonces el
 enlace no abre el cuaderno):
 
-[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/escastel/seismic_observatory/blob/dashboard-colab-3/notebooks/dashboard.ipynb)
+[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/escastel/seismic_observatory/blob/dashboard-colab-4/notebooks/dashboard.ipynb)
 
 Qué contiene, cómo se ejecuta y el comprobador: [notebooks/README.md](notebooks/README.md). El panel de Streamlit tiene tres páginas («Fenómeno», «Calidad del dato» y «Tubería») con los mismos filtros
 del cuaderno (periodo, magnitud de 4,0 a 9,0 y país o «En el mar (sin país)»). Es de solo lectura sobre la

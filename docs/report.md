@@ -1063,11 +1063,11 @@ El cuaderno tiene cinco fases: objetivo y audiencia; extracción con la consulta
 
 **Decisión de diseño.** El cuadro de mando es un componente HTML autónomo con JavaScript, no widgets de Jupyter. Así los filtros siguen funcionando en el HTML exportado, sin núcleo de Python (R1 de la spec 020). A cambio, la agregación se repite en JavaScript y una prueba de equivalencia compara ambos resultados.
 
-**Dos modos.** Contra la base del observatorio (lo que se entrega, solo lectura) y con la instantánea pública (Colab, sin base ni credenciales), con la etiqueta `dashboard-colab-3`. La copia de entrega se exporta con `deploy/export-delivery.sh`, que escribe tres ficheros en `data/exports/` solo si pasa las comprobaciones de secretos. Su comprobador es `tests/notebook/check_delivery.py`.
+**Dos modos.** Contra la base del observatorio (lo que se entrega, solo lectura) y con la instantánea pública (Colab, sin base ni credenciales), con la etiqueta `dashboard-colab-4`. La copia de entrega se exporta con `deploy/export-delivery.sh`, que escribe tres ficheros en `data/exports/` solo si pasa las comprobaciones de secretos. Su comprobador es `tests/notebook/check_delivery.py`.
 
 **Copia ejecutada en el repositorio (enmienda 2.5.0).** Tras el merge, el cuaderno pasa a llamarse `notebooks/dashboard.ipynb` (antes `03-entrega.ipynb`; es el único cuaderno). La última copia exportada contra la base en uso se versiona: `notebooks/dashboard.ipynb` con sus salidas y sus dos HTML en `notebook-html/` (`dashboard.html` y `dashboard-cuadro.html`). La publica `deploy/publish_delivery.py`, que solo copia si el código coincide con el del cuaderno versionado, todas las celdas se ejecutaron sin errores y ningún fichero contiene una IPv4, una palabra prohibida o un recurso externo. El comprobador acepta un cuaderno versionado con salidas siempre que estas no filtren nada. Cada renovación añade unos 26 MB al historial; es el precio de que la entrega se vea en GitHub sin ejecutar nada.
 
-Especificación, plan y contratos: [specs/020-delivery-notebook/](../specs/020-delivery-notebook/). Cómo se ejecuta: [notebooks/README.md](../notebooks/README.md); la instantánea y el panel: [snapshot.md](snapshot.md). La etiqueta `dashboard-colab-3` la crea la autora al publicar; hasta entonces el enlace de Colab no abre el cuaderno ejecutable.
+Especificación, plan y contratos: [specs/020-delivery-notebook/](../specs/020-delivery-notebook/). Cómo se ejecuta: [notebooks/README.md](../notebooks/README.md); la instantánea y el panel: [snapshot.md](snapshot.md). La etiqueta `dashboard-colab-4` la crea la autora al publicar; hasta entonces el enlace de Colab no abre el cuaderno ejecutable.
 
 ## Análisis y conclusiones (spec 008)
 
