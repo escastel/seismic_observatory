@@ -104,7 +104,10 @@ Enlace directo: <https://colab.research.google.com/github/escastel/seismic_obser
 - Streamlit Community Cloud duerme el panel tras unas 12 horas sin tráfico. Despertarlo tarda unos minutos:
   abre el enlace unos minutos antes de enseñarlo.
 - Desde la spec 022 el cuaderno ofrece el periodo «Últimos 30 días» y abre en él (cambio intencionado, igual
-  que en el panel). Su salida versionada queda desfasada hasta volver a ejecutarlo contra la base en uso.
+  que en el panel). La salida versionada ya es la de ese periodo: se ejecutó contra la base en uso el 13-12-2026
+  (hora de referencia 23:51 UTC), ver [docs/evidence/022/delivery-run.md](../docs/evidence/022/delivery-run.md).
+- El botón «Abrir en Colab» apunta a la etiqueta `dashboard-colab-3`, anterior a la spec 022, que abre en el último
+  mes completo. Para el código actual: <https://colab.research.google.com/github/escastel/seismic_observatory/blob/main/notebooks/dashboard.ipynb>.
 
 ## Comprobador automático
 
